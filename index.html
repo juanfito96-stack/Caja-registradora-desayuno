@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rancho Las Avendaño - Sistema de Ventas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .toggle-checkbox:checked {
+      right: 0;
+      background-color: #10b981;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #059669;
+    }
+    @media (min-width: 1024px) {
+      .panel-lateral-fijo {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #b45309 transparent;
+      }
+      /* El botón de registrar siempre queda visible al fondo del panel */
+      .boton-registrar-fijo {
+        position: sticky;
+        bottom: -1.25rem;
+        padding: 0.75rem 0 1.25rem;
+        margin-bottom: -1.25rem;
+        background: linear-gradient(to top, #451a03 70%, transparent);
+        z-index: 5;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 min-h-screen text-slate-100 p-3 sm:p-6 pb-20">
+
+  <div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- HEADER CON LOGO Y PALETA DE COLORES DE RANCHO LAS AVENDAÑO -->
+    <header class="bg-gradient-to-r from-amber-950 via-red-950 to-emerald-950 text-white p-5 rounded-2xl shadow-xl flex flex-col md:flex-row justify-between items-center gap-4 border-b-4 border-amber-500">
+      <div class="flex items-center gap-4">
+        <!-- LOGO OFICIAL DEL NEGOCIO -->
+        <div class="bg-amber-50/10 p-2 rounded-2xl backdrop-blur-md border border-amber-400/40 shadow-inner flex items-center justify-center">
+          <img src="261766374_448155093680734_8771189702196416106_n-removebg-preview.png" alt="Rancho Las Avendaño Logo" class="h-16 sm:h-20 object-contain drop-shadow-md" onerror="this.onerror=null; this.src='https://placehold.co/160x160/d97706/ffffff?text=Rancho+Las+Avenda%C3%B1o';">
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-md">
+              <span class="text-emerald-400">Rancho</span> 
+              <span class="text-red-500">Las Avendaño</span>
+            </h1>
+            <span id="badgeModo" class="text-xs px-2.5 py-0.5 rounded-full font-bold uppercase bg-amber-500 text-amber-950 shadow-sm">
+              Modo Cajero
+            </span>
+          </div>
+          <p class="text-amber-200/90 text-xs sm:text-sm font-medium">Control de Órdenes, Menú y Finanzas</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+        <span id="estadoNube" class="text-xs font-semibold text-amber-200">☁️</span>
+        <!-- SELECTOR DE FECHA -->
+        <div class="bg-black/40 p-2 rounded-xl border border-amber-600/40 flex items-center gap-2 text-xs shadow-inner">
+          <label for="fechaSeleccionada" class="font-semibold uppercase tracking-wider text-amber-300">Fecha:</label>
+          <input type="date" id="fechaSeleccionada" class="bg-amber-900/90 text-white px-2 py-1 rounded-lg font-bold border border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-400" onchange="cambiarFecha()">
+        </div>
+
+        <!-- BOTÓN MODO ADMIN / CAJERO -->
+        <button id="btnCambiarModo" onclick="solicitarCambioModo()" class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-amber-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shadow-md transition flex items-center gap-1.5">
+          <span id="iconModo">🔒</span>
+          <span id="lblBtnModo">Acceso Admin</span>
+        </button>
+
+        <!-- BOTÓN MENÚ DESAYUNOS / ALMUERZO -->
+        <button id="btnModoMenu" type="button" onclick="cambiarModoMenu()" class="bg-gradient-to-r from-yellow-500 to-orange-400 hover:from-yellow-400 hover:to-orange-300 text-yellow-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shadow-md transition flex items-center gap-1.5">
+          <span id="iconModoMenu">🍳</span>
+          <span id="lblBtnModoMenu">Menú Desayunos</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm z-50 flex items-center gap-3 transition-all duration-300">
+      <span id="toastIcon">✅</span>
+      <span id="toastMsg">Acción realizada correctamente</span>
+    </div>
+
+    <!-- MODAL PIN ADMIN -->
+    <div id="pinModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-slate-900 rounded-2xl p-6 max-w-xs w-full shadow-2xl border border-slate-700 text-center space-y-4">
+        <div class="text-3xl">🔑</div>
+        <h3 class="text-lg font-bold text-slate-100">Ingresa PIN de Admin</h3>
+        <p class="text-xs text-slate-400">Ingresa la contraseña para desbloquear el modo Administrador.</p>
+        <div>
+          <input type="password" id="pinInput" placeholder="****" maxlength="8" class="w-full text-center text-2xl font-black tracking-widest bg-slate-800 text-white border border-slate-700 rounded-xl py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+        </div>
+        <div class="flex gap-2">
+          <button onclick="cerrarPinModal()" class="w-1/2 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium text-xs transition">Cancelar</button>
+          <button onclick="verificarPin()" class="w-1/2 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs shadow transition">Ingresar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL CONFIRMACION BORRAR DIA -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-slate-900 rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-700 text-center space-y-4">
+        <div class="text-4xl">⚠️</div>
+        <h3 class="text-lg font-bold text-slate-100">¿Borrar registros del día?</h3>
+        <p class="text-sm text-slate-400">Se eliminarán todas las órdenes y gastos de la fecha seleccionada (<span id="modalFechaText" class="font-bold text-slate-200"></span>).</p>
+        <div class="flex gap-2 pt-2">
+          <button onclick="cerrarConfirmModal()" class="w-1/2 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium transition">Cancelar</button>
+          <button onclick="ejecutarReiniciarDia()" class="w-1/2 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium shadow-md transition">Sí, borrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BARRA DE META DIARIA -->
+    <section class="bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-800">
+      <div class="flex justify-between items-center mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🎯</span>
+          <span class="text-sm font-bold text-slate-200">Meta de Ventas Brutas del Día</span>
+        </div>
+        <div class="text-xs text-slate-400">
+          <span id="lblMetaActual" class="font-bold text-slate-200">C$0</span> / 
+          <input type="number" id="inputMeta" value="5000" step="500" class="w-20 bg-slate-800 text-white font-bold border border-slate-700 rounded px-1.5 py-0.5 text-center focus:outline-none" onchange="actualizarVista()">
+        </div>
+      </div>
+      <div class="w-full bg-slate-800 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-700">
+        <div id="barMeta" class="bg-gradient-to-r from-amber-500 to-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+      <div class="text-right mt-1">
+        <span id="pctMeta" class="text-xs font-semibold text-emerald-400">0% alcanzado</span>
+      </div>
+    </section>
+
+    <!-- LAYOUT PRINCIPAL DE 2 COLUMNAS -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      
+      <!-- COLUMNA IZQUIERDA: MENÚ Y SELECCIÓN DE PLATOS -->
+      <section class="lg:col-span-2 bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-800 space-y-4">
+        <div class="pb-3 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-100" id="tituloSeleccion">📝 Selección de Productos</h2>
+            <p class="text-xs text-slate-400" id="subtituloSeleccion">Selecciona sopas, comida seca, bebidas y extras disponibles</p>
+          </div>
+          <button type="button" onclick="limpiarFormularioOrden()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl font-semibold transition self-start sm:self-auto">
+            🧹 Limpiar Selección
+          </button>
+        </div>
+
+        <!-- BARRA SUPERIOR DE NAVEGACIÓN RÁPIDA (FILTROS) -->
+        <div id="barraCategorias" class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-800/80">
+          <button type="button" onclick="filtrarCategoria('todos')" id="cat_todos" class="cat-btn bg-amber-500 text-slate-950 px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap shadow transition">
+            🍽️ Todo el Menú
+          </button>
+          <button type="button" onclick="filtrarCategoria('sopas')" id="cat_sopas" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition">
+            🥣 Sopas
+          </button>
+          <button type="button" onclick="filtrarCategoria('comidaSeca')" id="cat_comidaSeca" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition">
+            🍛 Comida Seca
+          </button>
+          <button type="button" onclick="filtrarCategoria('bebidas')" id="cat_bebidas" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition">
+            🥤 Bebidas
+          </button>
+          <button type="button" onclick="filtrarCategoria('extras')" id="cat_extras" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition">
+            🍚 Extras
+          </button>
+        </div>
+
+        <div id="ordenForm" class="space-y-6 pt-2">
+          
+          <!-- MENÚ DE ALMUERZO Y SOPAS -->
+          <div id="menuAlmuerzoWrap" class="space-y-6">
+
+          <!-- SECCIÓN 1: SOPAS PRINCIPALES -->
+          <div class="space-y-4 scroll-mt-4" id="seccionSopas">
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">🥣 Sopas Calientes</h3>
+            
+            <!-- CONTENEDOR SOPA COSTILLA -->
+            <div id="cardSopaCostilla" class="bg-red-950/40 border border-red-900/50 p-4 sm:p-5 rounded-2xl space-y-3 shadow-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-red-900/50 pb-2.5 gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xl">🥩</span>
+                  <span class="font-extrabold text-red-200 text-base" id="lblNombreCostilla">Sopa de Costilla Alta</span>
+                </div>
+                <span class="text-xs bg-red-900/60 text-red-200 px-3 py-1 rounded-lg font-bold border border-red-700/50 self-start sm:self-auto">
+                  Precio: C$<span class="lblPrecioCostillaComp">220</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-red-900/30 shadow-sm">
+                  <label class="block text-slate-300 mb-2 text-xs font-bold">Cantidad</label>
+                  <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-sm">
+                    <button type="button" onclick="cambiarCantSopa('cosComp', -1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">-</button>
+                    <input type="number" id="cosComp" value="0" min="0" class="w-full text-center font-extrabold text-base bg-transparent text-white focus:outline-none" onchange="actualizarSopaInput('cosComp')">
+                    <button type="button" onclick="cambiarCantSopa('cosComp', 1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">+</button>
+                  </div>
+                </div>
+
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-red-900/30 shadow-sm">
+                  <label class="block text-slate-300 mb-2 text-xs font-bold">📦 Empaque Sopa (C$<span class="lblPrecioEmpaqueSopa">20</span>)</label>
+                  <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-sm">
+                    <button type="button" onclick="cambiarCant('cosEmp', -1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">-</button>
+                    <input type="number" id="cosEmp" value="0" min="0" class="w-full text-center font-extrabold text-base bg-transparent text-white focus:outline-none" onchange="actualizarSubtotales()">
+                    <button type="button" onclick="cambiarCant('cosEmp', 1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CONTENEDOR SOPA MONDONGO -->
+            <div id="cardSopaMondongo" class="bg-emerald-950/40 border border-emerald-900/50 p-4 sm:p-5 rounded-2xl space-y-3 shadow-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-emerald-900/50 pb-2.5 gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xl">🍲</span>
+                  <span class="font-extrabold text-emerald-200 text-base" id="lblNombreMondongo">Sopa de Mondongo</span>
+                </div>
+                <span class="text-xs bg-emerald-900/60 text-emerald-200 px-3 py-1 rounded-lg font-bold border border-emerald-700/50 self-start sm:self-auto">
+                  Precio: C$<span class="lblPrecioMondongoComp">220</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-emerald-900/30 shadow-sm">
+                  <label class="block text-slate-300 mb-2 text-xs font-bold">Cantidad</label>
+                  <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-sm">
+                    <button type="button" onclick="cambiarCantSopa('monComp', -1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">-</button>
+                    <input type="number" id="monComp" value="0" min="0" class="w-full text-center font-extrabold text-base bg-transparent text-white focus:outline-none" onchange="actualizarSopaInput('monComp')">
+                    <button type="button" onclick="cambiarCantSopa('monComp', 1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">+</button>
+                  </div>
+                </div>
+
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-emerald-900/30 shadow-sm">
+                  <label class="block text-slate-300 mb-2 text-xs font-bold">📦 Empaque Sopa (C$<span class="lblPrecioEmpaqueSopa">20</span>)</label>
+                  <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-sm">
+                    <button type="button" onclick="cambiarCant('monEmp', -1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">-</button>
+                    <input type="number" id="monEmp" value="0" min="0" class="w-full text-center font-extrabold text-base bg-transparent text-white focus:outline-none" onchange="actualizarSubtotales()">
+                    <button type="button" onclick="cambiarCant('monEmp', 1)" class="w-11 h-10 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white font-black text-lg transition flex items-center justify-center">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECCIÓN 2: COMIDA SECA Y PLATOS ESPECIALES -->
+          <div id="seccionComidaSeca" class="bg-amber-950/30 border border-amber-900/40 p-4 sm:p-5 rounded-2xl space-y-3 shadow-sm scroll-mt-4">
+            <div class="flex items-center justify-between border-b border-amber-900/40 pb-2">
+              <h3 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-2">
+                <span>🍛 Comida Seca y Platos Especiales</span>
+              </h3>
+              <span class="text-[11px] text-amber-400/80 font-semibold" id="lblCantComidaSeca">0 platos disponibles</span>
+            </div>
+
+            <div id="contenedorComidaSeca" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <!-- Rellenado dinámicamente -->
+            </div>
+          </div>
+
+          <!-- SECCIÓN 3: BEBIDAS REFRESCANTES -->
+          <div id="seccionBebidas" class="bg-blue-950/30 border border-blue-900/40 p-4 sm:p-5 rounded-2xl space-y-3 shadow-sm scroll-mt-4">
+            <div class="flex items-center justify-between border-b border-blue-900/40 pb-2">
+              <h3 class="text-xs font-extrabold text-blue-300 uppercase tracking-wider flex items-center gap-2">
+                <span>🥤 Bebidas Refrescantes</span>
+              </h3>
+              <span class="text-[11px] text-blue-400/80 font-semibold" id="lblCantBebidas">0 bebidas disponibles</span>
+            </div>
+
+            <div id="contenedorBebidas" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <!-- Rellenado dinámicamente -->
+            </div>
+          </div>
+
+          <!-- SECCIÓN 4: EXTRAS Y ACOMPAÑAMIENTOS DINÁMICOS -->
+          <div id="seccionExtras" class="bg-emerald-950/30 border border-emerald-900/40 p-4 sm:p-5 rounded-2xl space-y-3 shadow-sm scroll-mt-4">
+            <div class="flex items-center justify-between border-b border-emerald-900/40 pb-2">
+              <h3 class="text-xs font-extrabold text-emerald-300 uppercase tracking-wider flex items-center gap-2">
+                <span>🍚 Extras y Acompañamientos</span>
+              </h3>
+              <span class="text-[11px] text-emerald-400/80 font-semibold" id="lblCantExtras">0 extras disponibles</span>
+            </div>
+
+            <div id="contenedorExtras" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <!-- Rellenado dinámicamente -->
+            </div>
+          </div>
+
+          </div> <!-- fin menuAlmuerzoWrap -->
+
+          <!-- MENÚ DE DESAYUNOS (se muestra con el botón del encabezado) -->
+          <div id="seccionDesayunos" class="hidden space-y-6 scroll-mt-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-yellow-300 uppercase tracking-wider">🍳 Menú de Desayunos</h3>
+              <span class="text-[11px] text-yellow-400/80 font-semibold" id="lblCantDesayunos">0 opciones disponibles</span>
+            </div>
+            <div id="contenedorDesayunos" class="space-y-6"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: PANEL FIJO DE COBRO -->
+      <div class="panel-lateral-fijo bg-gradient-to-br from-slate-900 via-amber-950 to-slate-900 text-white p-5 sm:p-6 rounded-2xl shadow-2xl border-2 border-amber-500/50 space-y-5">
+        <div class="border-b border-amber-500/30 pb-3 flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-amber-400 flex items-center gap-2">
+            <span>⚡ Caja y Registro Rápido</span>
+          </h2>
+          <span id="badgeTotalOrden" class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-lg text-xs font-bold">0 ítems - C$0</span>
+        </div>
+
+        <!-- PANEL DE SUBTOTAL Y CALCULADORA DE CAMBIO -->
+        <div class="bg-black/40 border border-amber-500/30 p-4 rounded-xl space-y-3">
+          <div class="flex justify-between items-center text-xs text-amber-200/80">
+            <span>Resumen de la Orden:</span>
+            <span id="subtotalItemsCount" class="font-bold text-amber-300">0 ítems</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-amber-500/20 pb-2">
+            <span class="text-sm font-bold text-slate-300 uppercase tracking-wider">Subtotal a Pagar:</span>
+            <span id="subtotalMontoCliente" class="text-2xl font-black text-amber-400">C$0</span>
+          </div>
+          <p id="subtotalDescuentoTarj" class="text-[10px] text-emerald-400 font-medium hidden">Incluye ajuste por método de pago</p>
+
+          <div class="space-y-2 pt-1">
+            <div class="grid grid-cols-2 gap-2 items-center">
+              <label for="montoPagaCon" class="text-xs font-bold text-slate-300">💵 Paga con (C$):</label>
+              <input type="number" id="montoPagaCon" min="0" placeholder="0" class="bg-slate-900 border border-amber-600/60 rounded-lg p-1.5 text-right font-black text-white focus:outline-none focus:ring-1 focus:ring-amber-400 text-sm" oninput="actualizarSubtotales()">
+            </div>
+            <div class="flex justify-between items-center bg-slate-950/80 p-2 rounded-lg border border-slate-800">
+              <span class="text-xs font-bold text-slate-400">🤝 Vuelto / Cambio:</span>
+              <span id="lblMontoVuelto" class="text-lg font-black text-emerald-400">C$0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <!-- CANAL DE VENTA -->
+          <div>
+            <label for="canal" class="block text-xs font-bold text-amber-200 uppercase tracking-wide mb-1.5">🛵 Canal de Venta</label>
+            <select id="canal" class="w-full bg-black/50 border border-amber-600/50 text-white rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-amber-400 focus:outline-none">
+              <option value="Local / Directo" class="bg-slate-900">🏢 Local / Venta Directa</option>
+              <option value="PedidosYa" class="bg-slate-900">🛵 PedidosYa</option>
+              <option value="Delivery Propio" class="bg-slate-900">🏍️ Delivery Propio</option>
+            </select>
+          </div>
+
+          <!-- MÉTODO DE PAGO -->
+          <div>
+            <label for="pago" class="block text-xs font-bold text-amber-200 uppercase tracking-wide mb-1.5">💳 Método de Pago</label>
+            <select id="pago" onchange="actualizarSubtotales()" class="w-full bg-black/50 border border-amber-600/50 text-white rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-amber-400 focus:outline-none">
+              <option value="Efectivo" class="bg-slate-900">💵 Efectivo</option>
+              <option value="Tarjeta" class="bg-slate-900">💳 Tarjeta (-5% POS)</option>
+            </select>
+          </div>
+
+          <!-- MESA / CLIENTE -->
+          <div>
+            <label for="notaOrden" class="block text-xs font-bold text-amber-200 uppercase tracking-wide mb-1.5">📌 Mesa / Cliente (Opcional)</label>
+            <input type="text" id="notaOrden" placeholder="ej. Mesa 2 / Juan" class="w-full bg-black/50 border border-amber-600/50 text-white rounded-xl px-3 py-2.5 text-sm placeholder-slate-400 focus:ring-2 focus:ring-amber-400 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- BOTÓN REGISTRAR -->
+        <div class="boton-registrar-fijo">
+          <button type="button" onclick="guardarOrden(event)" class="w-full bg-gradient-to-r from-red-600 via-amber-600 to-emerald-600 hover:from-red-700 hover:to-emerald-700 text-white font-black py-4 px-4 rounded-xl shadow-xl transition flex items-center justify-center gap-2 text-base active:scale-[0.99] border border-amber-400/40">
+            <span>+ Registrar Orden</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RESUMEN FINANCIERO Y CONTROL DE CANTIDADES -->
+    <section class="bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-800 space-y-5">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-100">
+            Resumen de Ventas (<span id="txtFechaSpan" class="text-amber-400"></span>)
+          </h2>
+          <p class="text-xs text-slate-400" id="descResumenModo">
+            Visualización general de cantidades y dineros desglosados del día
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button onclick="exportarCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow transition flex items-center gap-1">
+            <span>📊 Exportar Excel (.csv)</span>
+          </button>
+          
+          <button id="btnLimpiarDia" onclick="abrirConfirmModal()" class="solo-admin hidden text-xs bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800 px-3 py-1.5 rounded-lg font-semibold transition">
+            🗑️ Limpiar Día
+          </button>
+        </div>
+      </div>
+
+      <!-- TARJETAS DE MONTO BRUTO Y FINANZAS REALES -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-950 text-white p-4 rounded-xl border border-slate-800 shadow-inner">
+        <div class="p-2 border-b sm:border-b-0 sm:border-r border-slate-800">
+          <span class="text-xs text-slate-400 font-medium block">💰 Ventas Totales (Bruto)</span>
+          <span class="text-2xl font-black text-amber-400" id="montoTotalBruto">C$0</span>
+          <span class="text-[10px] text-slate-400 block">Total cobrado a clientes</span>
+        </div>
+
+        <div class="solo-admin hidden p-2 border-b sm:border-b-0 sm:border-r border-slate-800">
+          <span class="text-xs text-slate-400 font-medium block">💵 Ingreso Neto</span>
+          <span class="text-2xl font-black text-emerald-400" id="montoTotalNeto">C$0</span>
+          <span class="text-[10px] text-slate-400 block">Deducida comisión Tarjeta (-5%)</span>
+        </div>
+
+        <div class="solo-admin hidden p-2 border-b sm:border-b-0 sm:border-r border-slate-800">
+          <span class="text-xs text-slate-400 font-medium block">💸 Gastos del Día</span>
+          <span class="text-2xl font-black text-orange-400" id="montoTotalGastos">C$0</span>
+          <span class="text-[10px] text-slate-400 block">Caja chica / Insumos</span>
+        </div>
+
+        <div class="solo-admin hidden p-2">
+          <span class="text-xs text-slate-400 font-medium block">🏆 GANANCIA LÍQUIDA REAL</span>
+          <span class="text-2xl font-black text-cyan-400" id="montoGananciaLiquida">C$0</span>
+          <span class="text-[10px] text-slate-400 block">Neto menos Gastos</span>
+        </div>
+
+        <div class="solo-cajero p-2 col-span-1 sm:col-span-3 flex items-center justify-around bg-slate-900/80 rounded-lg border border-slate-800">
+          <div>
+            <span class="text-xs text-slate-400">Total Órdenes:</span>
+            <span class="font-bold text-white ml-2 text-lg" id="cajeroTotalOrdenes">0</span>
+          </div>
+          <div>
+            <span class="text-xs text-slate-400">Sopas Totales Vendidas:</span>
+            <span class="font-bold text-amber-300 ml-2 text-lg" id="cajeroTotalSopas">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARJETAS DESTACADAS DE TOTAL GENERAL SOPAS Y COMIDA SECA -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- TOTAL GENERAL SOPAS -->
+        <div class="bg-gradient-to-r from-amber-950/80 to-red-950/80 border-2 border-amber-500/60 p-4 rounded-xl shadow-lg flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="text-amber-300 font-extrabold text-xs uppercase tracking-wider block">🍲 Total General Sopas (Costilla + Mondongo)</span>
+            <span class="text-xs text-slate-300 block">Cantidad total y dinero acumulado en sopas</span>
+          </div>
+          <div class="text-right">
+            <span class="text-2xl font-black text-amber-200 block" id="totalGeneralSopasCant">0 sopas</span>
+            <span class="text-lg font-extrabold text-amber-400 block" id="totalGeneralSopasDinero">C$0</span>
+          </div>
+        </div>
+
+        <!-- TOTAL GENERAL COMIDA SECA -->
+        <div class="bg-gradient-to-r from-orange-950/80 to-amber-950/80 border-2 border-orange-500/60 p-4 rounded-xl shadow-lg flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="text-orange-300 font-extrabold text-xs uppercase tracking-wider block">🍛 Total General Comida Seca</span>
+            <span class="text-xs text-slate-300 block">Cantidad total y dinero acumulado en comida</span>
+          </div>
+          <div class="text-right">
+            <span class="text-2xl font-black text-orange-200 block" id="totalGeneralComidaCant">0 platos</span>
+            <span class="text-lg font-extrabold text-orange-400 block" id="totalGeneralComidaDinero">C$0</span>
+          </div>
+        </div>
+
+        <!-- TOTAL GENERAL DESAYUNOS -->
+        <div class="bg-gradient-to-r from-yellow-950/80 to-amber-950/80 border-2 border-yellow-500/60 p-4 rounded-xl shadow-lg flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="text-yellow-300 font-extrabold text-xs uppercase tracking-wider block">🍳 Total General Desayunos</span>
+            <span class="text-xs text-slate-300 block">Incluye platos, extras y bebidas del menú de desayunos</span>
+          </div>
+          <div class="text-right">
+            <span class="text-2xl font-black text-yellow-200 block" id="totalGeneralDesCant">0 ítems</span>
+            <span class="text-lg font-extrabold text-yellow-400 block" id="totalGeneralDesDinero">C$0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESGLOSE DETALLADO DE CANTIDADES Y DINERO (SOPAS SEPARADAS + OTROS) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3 text-xs">
+        
+        <!-- SOPA DE COSTILLA -->
+        <div class="bg-red-950/40 border border-red-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-red-400 font-bold block" id="sumLabelCostilla">🥩 Sopa Costilla</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumCostillaCant" class="font-black text-red-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumCostillaDinero" class="font-black text-red-300">C$0</span></div>
+        </div>
+
+        <!-- SOPA DE MONDONGO -->
+        <div class="bg-emerald-950/40 border border-emerald-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-emerald-400 font-bold block" id="sumLabelMondongo">🍲 Sopa Mondongo</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumMondongoCant" class="font-black text-emerald-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumMondongoDinero" class="font-black text-emerald-300">C$0</span></div>
+        </div>
+
+        <!-- EMPAQUES DE SOPA -->
+        <div class="bg-cyan-950/40 border border-cyan-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-cyan-400 font-bold block">📦 Empaques de Sopa</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumEmpSopaCant" class="font-black text-cyan-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumEmpSopaDinero" class="font-black text-cyan-300">C$0</span></div>
+        </div>
+
+        <!-- COMIDA SECA -->
+        <div class="bg-orange-950/40 border border-orange-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-orange-400 font-bold block">🍛 Comida Seca</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumComidaCant" class="font-black text-orange-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumComidaDinero" class="font-black text-orange-300">C$0</span></div>
+        </div>
+
+        <!-- EMPAQUES DE COMIDA SECA -->
+        <div class="bg-teal-950/40 border border-teal-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-teal-400 font-bold block">📦 Empaques Comida</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumEmpComidaCant" class="font-black text-teal-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumEmpComidaDinero" class="font-black text-teal-300">C$0</span></div>
+        </div>
+
+        <!-- TORTILLAS EXTRAS -->
+        <div class="bg-emerald-950/40 border border-emerald-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-emerald-400 font-bold block">🫓 Tortillas Extra</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumTortillasCant" class="font-black text-emerald-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumTortillasDinero" class="font-black text-emerald-300">C$0</span></div>
+        </div>
+
+        <!-- ARROZ EXTRAS -->
+        <div class="bg-emerald-950/40 border border-emerald-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-emerald-400 font-bold block">🍚 Arroz Extra</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumArrozCant" class="font-black text-emerald-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumArrozDinero" class="font-black text-emerald-300">C$0</span></div>
+        </div>
+
+        <!-- BEBIDAS -->
+        <div class="bg-blue-950/40 border border-blue-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-blue-400 font-bold block">🥤 Bebidas</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumBebidasCant" class="font-black text-blue-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumBebidasDinero" class="font-black text-blue-300">C$0</span></div>
+        </div>
+
+        <!-- DESAYUNOS -->
+        <div class="bg-yellow-950/40 border border-yellow-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-yellow-400 font-bold block">🍳 Desayunos</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumDesCant" class="font-black text-yellow-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumDesDinero" class="font-black text-yellow-300">C$0</span></div>
+        </div>
+
+        <!-- EMPAQUES DE DESAYUNO -->
+        <div class="bg-teal-950/40 border border-teal-900/50 p-3 rounded-xl space-y-1">
+          <span class="text-teal-400 font-bold block">📦 Empaques Desayuno</span>
+          <div class="flex justify-between text-slate-200"><span>Cant:</span> <span id="sumEmpDesCant" class="font-black text-teal-200">0</span></div>
+          <div class="flex justify-between text-slate-200"><span>Dinero:</span> <span id="sumEmpDesDinero" class="font-black text-teal-300">C$0</span></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- CONFIGURADOR DE PRECIOS Y EDICIÓN DE MENÚ (MODO ADMIN) -->
+    <section class="solo-admin hidden bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm border border-amber-500/40 space-y-6">
+      <div class="flex justify-between items-center pb-2 border-b border-amber-900/40">
+        <h2 class="text-lg font-bold text-amber-400 flex items-center gap-2">
+          <span>⚙️ Edición de Menú, Precios y Disponibilidad (Admin)</span>
+        </h2>
+        <button onclick="guardarPreciosConfig()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition">
+          💾 Guardar Cambios
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 items-center">
+        <button type="button" onclick="exportarRespaldo()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl">⬇️ Descargar Respaldo</button>
+        <label class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">
+          ⬆️ Restaurar Respaldo
+          <input type="file" accept=".json" class="hidden" onchange="importarRespaldo(event)">
+        </label>
+        <span class="text-[11px] text-slate-400">Descarga un respaldo al cerrar cada día.</span>
+      </div>
+
+      <div class="space-y-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
+        <label for="inputUrlSheets" class="block text-xs font-bold text-amber-300">☁️ URL de Google Sheets (Apps Script, termina en /exec)</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="inputUrlSheets" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-slate-900 border border-slate-700 text-white rounded-lg p-2 text-xs focus:outline-none focus:ring-1 focus:ring-amber-400">
+          <button type="button" onclick="guardarUrlSheets()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl">Guardar URL</button>
+        </div>
+        <p class="text-[11px] text-slate-400">Se guarda solo en este navegador, no en el código. Pégala antes de registrar nada en un sitio nuevo para que restaure tus datos.</p>
+      </div>
+
+      <!-- 1. SOPAS PRINCIPALES Y PRECIOS DE EMPAQUES -->
+      <div class="space-y-4 bg-amber-950/20 p-4 rounded-xl border border-amber-900/40">
+        <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider">🥣 Sopas Principales y Empaques</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <!-- COSTILLA ALTA -->
+          <div class="space-y-3 bg-slate-950 p-3 rounded-xl border border-amber-900/40">
+            <div class="flex justify-between items-center border-b pb-2 border-slate-800">
+              <label class="font-bold text-slate-200">Sopa 1 (Costilla):</label>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="cfgCostillaDisponible" class="sr-only peer" onchange="guardarPreciosConfig()">
+                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600 relative"></div>
+                <span class="ml-2 text-[11px] font-bold text-slate-300">Disponible</span>
+              </label>
+            </div>
+            <input type="text" id="cfgNombreCostilla" value="Sopa de Costilla Alta" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-bold text-white focus:outline-none">
+            <div>
+              <label class="text-[11px] text-slate-400 font-semibold">Precio Sopa (C$)</label>
+              <input type="number" id="cfgCostillaComp" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 font-bold text-white">
+            </div>
+          </div>
+
+          <!-- MONDONGO -->
+          <div class="space-y-3 bg-slate-950 p-3 rounded-xl border border-amber-900/40">
+            <div class="flex justify-between items-center border-b pb-2 border-slate-800">
+              <label class="font-bold text-slate-200">Sopa 2 (Mondongo):</label>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="cfgMondongoDisponible" class="sr-only peer" onchange="guardarPreciosConfig()">
+                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600 relative"></div>
+                <span class="ml-2 text-[11px] font-bold text-slate-300">Disponible</span>
+              </label>
+            </div>
+            <input type="text" id="cfgNombreMondongo" value="Sopa de Mondongo" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-bold text-white focus:outline-none">
+            <div>
+              <label class="text-[11px] text-slate-400 font-semibold">Precio Sopa (C$)</label>
+              <input type="number" id="cfgMondongoComp" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 font-bold text-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- CONFIGURACIÓN INDEPENDIENTE DE PRECIOS DE EMPAQUES -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-amber-900/40">
+          <div>
+            <label class="block text-amber-300 font-semibold mb-1">📦 Precio Empaque de Sopa (C$)</label>
+            <input type="number" id="cfgEmpaqueSopa" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-bold text-white">
+          </div>
+          <div>
+            <label class="block text-amber-300 font-semibold mb-1">📦 Precio Empaque Comida Seca (C$)</label>
+            <input type="number" id="cfgEmpaqueSeco" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-bold text-white">
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. COMIDA SECA Y BEBIDAS -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <!-- COMIDA SECA -->
+        <div class="space-y-3 bg-amber-950/20 p-4 rounded-xl border border-amber-900/40">
+          <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider">🍛 Agregar y Gestionar Comida Seca</h3>
+          <form onsubmit="agregarNuevoPlatoComida(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div class="sm:col-span-2">
+              <input type="text" id="nuevoPlatoNombre" placeholder="ej. Carne Asada Solo" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+            </div>
+            <div>
+              <input type="number" id="nuevoPlatoPrecio" min="1" step="any" placeholder="Precio C$" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+            </div>
+            <div class="sm:col-span-3">
+              <button type="submit" class="w-full bg-amber-700 hover:bg-amber-800 text-white font-bold py-2 px-3 rounded-lg shadow transition">
+                + Agregar Plato Seco
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto pt-1">
+            <table class="w-full text-left text-xs bg-slate-950 rounded-lg border border-amber-900/40 overflow-hidden" id="tablaPlatosSecos">
+              <thead>
+                <tr class="bg-amber-950/60 text-amber-300 font-bold border-b border-amber-900/40">
+                  <th class="p-2">Plato</th>
+                  <th class="p-2">Precio</th>
+                  <th class="p-2 text-center">Estado</th>
+                  <th class="p-2 text-center">Borrar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BEBIDAS -->
+        <div class="space-y-3 bg-blue-950/20 p-4 rounded-xl border border-blue-900/40">
+          <h3 class="text-xs font-bold text-blue-300 uppercase tracking-wider">🥤 Agregar y Gestionar Bebidas</h3>
+          <form onsubmit="agregarNuevaBebida(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div class="sm:col-span-2">
+              <input type="text" id="nuevaBebidaNombre" placeholder="ej. Jamaica 16oz" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+            </div>
+            <div>
+              <input type="number" id="nuevaBebidaPrecio" min="1" step="any" placeholder="Precio C$" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+            </div>
+            <div class="sm:col-span-3">
+              <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 px-3 rounded-lg shadow transition">
+                + Agregar Bebida
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto pt-1">
+            <table class="w-full text-left text-xs bg-slate-950 rounded-lg border border-blue-900/40 overflow-hidden" id="tablaBebidas">
+              <thead>
+                <tr class="bg-blue-950/60 text-blue-300 font-bold border-b border-blue-900/40">
+                  <th class="p-2">Bebida</th>
+                  <th class="p-2">Precio</th>
+                  <th class="p-2 text-center">Estado</th>
+                  <th class="p-2 text-center">Borrar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 3. EXTRAS DINÁMICOS -->
+      <div class="space-y-3 bg-emerald-950/20 p-4 rounded-xl border border-emerald-900/40">
+        <h3 class="text-xs font-bold text-emerald-300 uppercase tracking-wider">🍚 Agregar Nuevos Extras y Acompañamientos</h3>
+        <p class="text-[11px] text-emerald-400">Agrega extras como "Tortilla", "Arroz Extra", "Cuajada", etc.</p>
+        
+        <form onsubmit="agregarNuevoExtra(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div class="sm:col-span-2">
+            <input type="text" id="nuevoExtraNombre" placeholder="ej. Tortilla / Arroz Extra" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+          </div>
+          <div>
+            <input type="number" id="nuevoExtraPrecio" min="1" step="any" placeholder="Precio C$" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+          </div>
+          <div class="sm:col-span-3">
+            <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-3 rounded-lg shadow transition">
+              + Agregar Nuevo Extra
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto pt-1">
+          <table class="w-full text-left text-xs bg-slate-950 rounded-lg border border-emerald-900/40 overflow-hidden" id="tablaExtras">
+            <thead>
+              <tr class="bg-emerald-950/60 text-emerald-300 font-bold border-b border-emerald-900/40">
+                <th class="p-2">Extra / Acompañamiento</th>
+                <th class="p-2">Precio</th>
+                <th class="p-2 text-center">Estado</th>
+                <th class="p-2 text-center">Borrar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. MENÚ DE DESAYUNOS -->
+      <div class="space-y-3 bg-yellow-950/20 p-4 rounded-xl border border-yellow-900/40">
+        <h3 class="text-xs font-bold text-yellow-300 uppercase tracking-wider">🍳 Menú de Desayunos</h3>
+        <p class="text-[11px] text-yellow-400">El empaque de los platos de desayuno usa el mismo precio que el de Comida Seca. Puedes cambiar un precio directamente en la tabla.</p>
+
+        <form onsubmit="agregarNuevoDesayuno(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+          <div class="sm:col-span-2">
+            <input type="text" id="nuevoDesNombre" placeholder="ej. Gallo pinto con carne asada y tortilla" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+          </div>
+          <div>
+            <input type="number" id="nuevoDesPrecio" min="1" step="any" placeholder="Precio C$" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold">
+          </div>
+          <div>
+            <select id="nuevoDesGrupo" class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2 font-semibold"></select>
+          </div>
+          <div class="sm:col-span-4">
+            <button type="submit" class="w-full bg-yellow-700 hover:bg-yellow-800 text-white font-bold py-2 px-3 rounded-lg shadow transition">
+              + Agregar al Menú de Desayunos
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto pt-1">
+          <table class="w-full text-left text-xs bg-slate-950 rounded-lg border border-yellow-900/40 overflow-hidden" id="tablaDesayunos">
+            <thead>
+              <tr class="bg-yellow-950/60 text-yellow-300 font-bold border-b border-yellow-900/40">
+                <th class="p-2">Nombre</th>
+                <th class="p-2">Grupo</th>
+                <th class="p-2">Precio (C$)</th>
+                <th class="p-2 text-center">Estado</th>
+                <th class="p-2 text-center">Borrar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REGISTRO DE GASTOS DE CAJA CHICA (SOLO ADMIN) -->
+    <section class="solo-admin hidden bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-800 space-y-4">
+      <h2 class="text-lg font-bold text-slate-100 pb-2 border-b border-slate-800 flex justify-between items-center">
+        <span>💸 Registro de Gastos del Día (Caja Chica)</span>
+        <span class="text-xs text-slate-400 font-normal">Verduras, gas, carne, salarios, etc.</span>
+      </h2>
+
+      <form id="gastoForm" onsubmit="guardarGasto(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input type="text" id="conceptoGasto" placeholder="Concepto (ej. Compra Verduras)" required class="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+        <input type="number" id="montoGasto" placeholder="Monto C$" min="1" step="any" required class="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+        <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-xl shadow transition text-sm">
+          + Agregar Gasto
+        </button>
+      </form>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm border-collapse" id="tablaGastos">
+          <thead>
+            <tr class="bg-slate-950 text-slate-400 text-xs font-semibold uppercase tracking-wider border-b border-slate-800">
+              <th class="p-2.5">Hora</th>
+              <th class="p-2.5">Concepto</th>
+              <th class="p-2.5">Monto</th>
+              <th class="p-2.5 text-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 text-xs text-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- HISTORIAL DE ÓRDENES DEL DÍA -->
+    <section class="bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-800">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-2 border-b border-slate-800">
+        <h2 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+          <span>📋 Historial de Órdenes</span>
+          <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full font-medium" id="lblCantOrdenes">0 órdenes</span>
+        </h2>
+        
+        <input type="text" id="filtroTabla" placeholder="🔍 Buscar mesa o cliente..." onkeyup="actualizarVista()" class="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-1.5 text-xs w-full sm:w-56 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm border-collapse" id="tablaOrdenes">
+          <thead>
+            <tr class="bg-slate-950 text-slate-400 text-xs font-semibold uppercase tracking-wider border-b border-slate-800">
+              <th class="p-3">Hora / Ref</th>
+              <th class="p-3">Detalle de la Orden</th>
+              <th class="p-3">Monto Total</th>
+              <th class="p-3">Canal</th>
+              <th class="p-3">Pago</th>
+              <th class="p-3 text-center solo-admin">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 text-xs text-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- SCRIPT DE NAVEGACIÓN Y CÁLCULO DE VENTAS -->
+  <script>
+    const PIN_ADMIN_CORRECTO = "1609";
+
+    let configPrecios = JSON.parse(localStorage.getItem('sopas_db_config_v6')) || {
+      nombreCostilla: "Sopa de Costilla Alta",
+      costillaComp: 220,
+      costillaDisponible: true,
+      nombreMondongo: "Sopa de Mondongo",
+      mondongoComp: 220,
+      mondongoDisponible: true,
+      empaque: 20,
+      empaqueSeco: 5,
+      comisionPOS: 0.05
+    };
+
+    if (configPrecios.empaque === undefined) configPrecios.empaque = 20;
+    if (configPrecios.empaqueSeco === undefined) configPrecios.empaqueSeco = 5;
+
+    let platosSecos = JSON.parse(localStorage.getItem('sopas_db_platos_secos_v6')) || [
+      { id: 'carne_asada_1', nombre: 'Carne Asada', precio: 250, disponible: true }
+    ];
+
+    let bebidas = JSON.parse(localStorage.getItem('sopas_db_bebidas_v6')) || [
+      { id: 'bebida_jamaica', nombre: 'Jamaica', precio: 30, disponible: true }
+    ];
+
+    let extras = JSON.parse(localStorage.getItem('sopas_db_extras_v6')) || [
+      { id: 'extra_tortilla', nombre: 'Tortilla', precio: 7, disponible: true },
+      { id: 'extra_arroz', nombre: 'Arroz Extra', precio: 20, disponible: true }
+    ];
+
+    // ===== MENÚ DE DESAYUNOS (clave propia, no toca el menú de almuerzo) =====
+    const GRUPOS_DESAYUNO = [
+      { id: 'huevos',    titulo: '🥚 Huevos Frescos',      empaque: true  },
+      { id: 'cerdo',     titulo: '🐖 Carne de Cerdo',      empaque: true  },
+      { id: 'lacteos',   titulo: '🥛 Lácteos',             empaque: true  },
+      { id: 'extras',    titulo: '➕ Extras',               empaque: false },
+      { id: 'calientes', titulo: '☕ Bebidas Calientes',    empaque: false },
+      { id: 'frias',     titulo: '🥤 Bebidas Frías',        empaque: false }
+    ];
+
+    const DESAYUNOS_POR_DEFECTO = [
+      { id: 'des_h1', grupo: 'huevos',  nombre: 'Gallo pinto, un huevo y tortilla', precio: 65 },
+      { id: 'des_h2', grupo: 'huevos',  nombre: 'Gallo pinto, un huevo con jamón y tortilla', precio: 80 },
+      { id: 'des_h3', grupo: 'huevos',  nombre: 'Gallo pinto, salchichón, un huevo y tortilla', precio: 80 },
+      { id: 'des_h4', grupo: 'huevos',  nombre: 'Gallo pinto, con huevo ranchero y tortilla', precio: 70 },
+      { id: 'des_h5', grupo: 'huevos',  nombre: 'Gallo pinto, huevo revuelto con chorizo criollo y tortilla', precio: 80 },
+      { id: 'des_c1', grupo: 'cerdo',   nombre: 'Gallo pinto con cerdo y tortilla', precio: 140 },
+      { id: 'des_c2', grupo: 'cerdo',   nombre: 'Nacatamal de cerdo, pan y café', precio: 130 },
+      { id: 'des_c3', grupo: 'cerdo',   nombre: 'Nacatamal de cerdo para llevar', precio: 75 },
+      { id: 'des_c4', grupo: 'cerdo',   nombre: 'Gallo pinto, salchichón y tortilla', precio: 70 },
+      { id: 'des_l1', grupo: 'lacteos', nombre: 'Leche agria con tortilla', precio: 30 },
+      { id: 'des_l2', grupo: 'lacteos', nombre: 'Gallo pinto, leche agria y tortilla', precio: 70 },
+      { id: 'des_l3', grupo: 'lacteos', nombre: 'Gallo pinto con queso y tortilla', precio: 70 },
+      { id: 'des_l4', grupo: 'lacteos', nombre: 'Gallo pinto con queso, crema y tortilla', precio: 75 },
+      { id: 'des_l5', grupo: 'lacteos', nombre: 'Leche agria sola o para acompañar cualquier plato', precio: 30 },
+      { id: 'des_x1', grupo: 'extras',  nombre: 'Huevo extra (al gusto del cliente)', precio: 15 },
+      { id: 'des_x2', grupo: 'extras',  nombre: 'Queso', precio: 30 },
+      { id: 'des_x3', grupo: 'extras',  nombre: 'Queso frito', precio: 35 },
+      { id: 'des_x4', grupo: 'extras',  nombre: 'Crema', precio: 15 },
+      { id: 'des_x5', grupo: 'extras',  nombre: 'Gallo pinto', precio: 30 },
+      { id: 'des_x6', grupo: 'extras',  nombre: 'Tortilla', precio: 7 },
+      { id: 'des_x7', grupo: 'extras',  nombre: 'Maduro frito', precio: 10 },
+      { id: 'des_x8', grupo: 'extras',  nombre: 'Salchichón', precio: 30 },
+      { id: 'des_b1', grupo: 'calientes', nombre: 'Café', precio: 20 },
+      { id: 'des_b2', grupo: 'calientes', nombre: 'Café con leche', precio: 30 },
+      { id: 'des_f1', grupo: 'frias',   nombre: 'Frescos naturales', precio: 30 },
+      { id: 'des_f2', grupo: 'frias',   nombre: 'Gaseosa 12 oz', precio: 30 },
+      { id: 'des_f3', grupo: 'frias',   nombre: 'Agua embotellada', precio: 30 }
+    ];
+
+    let desayunos;
+    try { desayunos = JSON.parse(localStorage.getItem('sopas_db_desayunos_v1')); } catch (e) { desayunos = null; }
+    if (!Array.isArray(desayunos)) desayunos = DESAYUNOS_POR_DEFECTO.map(d => ({ ...d, disponible: true }));
+
+    let cantDesayunosMemoria = {};
+    let empDesayunosMemoria = {};
+    let modoMenu = 'almuerzo';
+
+    let cantPlatosSecosMemoria = {};
+    let empPlatosSecosMemoria = {}; 
+    let cantBebidasMemoria = {};
+    let cantExtrasMemoria = {};
+
+    let esModoAdmin = false;
+    let categoriaActiva = 'todos';
+
+    const fechaInput = document.getElementById('fechaSeleccionada');
+    const _hoy = new Date();
+    const hoyStr = `${_hoy.getFullYear()}-${String(_hoy.getMonth() + 1).padStart(2, '0')}-${String(_hoy.getDate()).padStart(2, '0')}`;
+    fechaInput.value = hoyStr;
+
+    let dbOrdenes = JSON.parse(localStorage.getItem('sopas_db_ordenes_v4')) || {};
+    let dbGastos = JSON.parse(localStorage.getItem('sopas_db_gastos_v4')) || {};
+
+    function getOrdenesFechaActual() {
+      return dbOrdenes[fechaInput.value] || [];
+    }
+
+    function getGastosFechaActual() {
+      return dbGastos[fechaInput.value] || [];
+    }
+
+    function guardarEnMemoria(ordenes, gastos) {
+      const fecha = fechaInput.value;
+      if (ordenes !== null) dbOrdenes[fecha] = ordenes;
+      if (gastos !== null) dbGastos[fecha] = gastos;
+      localStorage.setItem('sopas_db_ordenes_v4', JSON.stringify(dbOrdenes));
+      localStorage.setItem('sopas_db_gastos_v4', JSON.stringify(dbGastos));
+      actualizarVista();
+    }
+
+    function solicitarCambioModo() {
+      if (esModoAdmin) {
+        esModoAdmin = false;
+        aplicarModoUI();
+        mostrarToast('🔒 Cambiado a Modo Cajero');
+      } else {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinModal').classList.remove('hidden');
+        document.getElementById('pinInput').focus();
+      }
+    }
+
+    function cerrarPinModal() {
+      document.getElementById('pinModal').classList.add('hidden');
+    }
+
+    function verificarPin() {
+      const pin = document.getElementById('pinInput').value;
+      if (pin === PIN_ADMIN_CORRECTO) {
+        esModoAdmin = true;
+        cerrarPinModal();
+        aplicarModoUI();
+        mostrarToast('🔓 ¡Modo Administrador activado!');
+      } else {
+        mostrarToast('❌ PIN incorrecto');
+      }
+    }
+
+    function aplicarModoUI() {
+      const badge = document.getElementById('badgeModo');
+      const icon = document.getElementById('iconModo');
+      const lblBtn = document.getElementById('lblBtnModo');
+      const elementosAdmin = document.querySelectorAll('.solo-admin');
+      const elementosCajero = document.querySelectorAll('.solo-cajero');
+
+      if (esModoAdmin) {
+        badge.innerText = 'Modo Admin';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold uppercase bg-emerald-400 text-emerald-950';
+        icon.innerText = '🔓';
+        lblBtn.innerText = 'Salir Admin';
+
+        elementosAdmin.forEach(el => el.classList.remove('hidden'));
+        elementosCajero.forEach(el => el.classList.add('hidden'));
+        document.getElementById('descResumenModo').innerText = 'Balance completo con ingresos netos, gastos y ganancia real';
+      } else {
+        badge.innerText = 'Modo Cajero';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold uppercase bg-amber-500 text-amber-950';
+        icon.innerText = '🔒';
+        lblBtn.innerText = 'Acceso Admin';
+
+        elementosAdmin.forEach(el => el.classList.add('hidden'));
+        elementosCajero.forEach(el => el.classList.remove('hidden'));
+        document.getElementById('descResumenModo').innerText = 'Visualización general de cantidades y dineros desglosados del día';
+      }
+
+      actualizarEtiquetasPrecios();
+      renderizarSopasFormUI();
+      renderizarComidaSecaUI();
+      renderizarBebidasUI();
+      renderizarExtrasUI();
+      renderizarDesayunosUI();
+      aplicarModoMenu();
+      actualizarVista();
+    }
+
+    function filtrarCategoria(cat) {
+      categoriaActiva = cat;
+      const botones = document.querySelectorAll('.cat-btn');
+      botones.forEach(btn => {
+        btn.className = "cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition";
+      });
+
+      const btnActivo = document.getElementById(`cat_${cat}`);
+      if (btnActivo) {
+        btnActivo.className = "cat-btn bg-amber-500 text-slate-950 px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap shadow transition";
+      }
+
+      let targetId = null;
+      if (cat === 'sopas') targetId = 'seccionSopas';
+      else if (cat === 'comidaSeca') targetId = 'seccionComidaSeca';
+      else if (cat === 'bebidas') targetId = 'seccionBebidas';
+      else if (cat === 'extras') targetId = 'seccionExtras';
+
+      if (targetId) {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function actualizarEtiquetasPrecios() {
+      document.getElementById('cfgNombreCostilla').value = configPrecios.nombreCostilla || "Sopa de Costilla Alta";
+      document.getElementById('cfgCostillaComp').value = configPrecios.costillaComp || 220;
+      document.getElementById('cfgCostillaDisponible').checked = configPrecios.costillaDisponible !== false;
+
+      document.getElementById('cfgNombreMondongo').value = configPrecios.nombreMondongo || "Sopa de Mondongo";
+      document.getElementById('cfgMondongoComp').value = configPrecios.mondongoComp || 220;
+      document.getElementById('cfgMondongoDisponible').checked = configPrecios.mondongoDisponible !== false;
+
+      document.getElementById('cfgEmpaqueSopa').value = configPrecios.empaque !== undefined ? configPrecios.empaque : 20;
+      document.getElementById('cfgEmpaqueSeco').value = configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5;
+
+      document.getElementById('lblNombreCostilla').innerText = configPrecios.nombreCostilla || "Sopa de Costilla Alta";
+      document.getElementById('sumLabelCostilla').innerText = `🥩 ${configPrecios.nombreCostilla || "Sopa Costilla"}`;
+      document.querySelectorAll('.lblPrecioCostillaComp').forEach(el => el.innerText = configPrecios.costillaComp || 220);
+
+      document.getElementById('lblNombreMondongo').innerText = configPrecios.nombreMondongo || "Sopa de Mondongo";
+      document.getElementById('sumLabelMondongo').innerText = `🍲 ${configPrecios.nombreMondongo || "Sopa Mondongo"}`;
+      document.querySelectorAll('.lblPrecioMondongoComp').forEach(el => el.innerText = configPrecios.mondongoComp || 220);
+
+      document.querySelectorAll('.lblPrecioEmpaqueSopa').forEach(el => el.innerText = configPrecios.empaque !== undefined ? configPrecios.empaque : 20);
+      document.querySelectorAll('.lblPrecioEmpaqueSeco').forEach(el => el.innerText = configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5);
+
+      actualizarSubtotales();
+    }
+
+    function renderizarSopasFormUI() {
+      const cardCos = document.getElementById('cardSopaCostilla');
+      const cardMon = document.getElementById('cardSopaMondongo');
+      const secSopas = document.getElementById('seccionSopas');
+
+      const cosDisponible = configPrecios.costillaDisponible !== false;
+      const monDisponible = configPrecios.mondongoDisponible !== false;
+
+      cardCos.classList.toggle('hidden', !cosDisponible);
+      if (!cosDisponible) document.getElementById('cosComp').value = 0;
+
+      cardMon.classList.toggle('hidden', !monDisponible);
+      if (!monDisponible) document.getElementById('monComp').value = 0;
+
+      secSopas.classList.toggle('hidden', !cosDisponible && !monDisponible);
+    }
+
+    function renderizarComidaSecaUI() {
+      const cont = document.getElementById('contenedorComidaSeca');
+      const seccion = document.getElementById('seccionComidaSeca');
+      cont.innerHTML = '';
+
+      const platosVisibles = platosSecos.filter(p => p.disponible !== false);
+      document.getElementById('lblCantComidaSeca').innerText = `${platosVisibles.length} plato${platosVisibles.length !== 1 ? 's' : ''} disponible${platosVisibles.length !== 1 ? 's' : ''}`;
+
+      if (platosVisibles.length === 0) {
+        seccion.classList.add('hidden');
+      } else {
+        seccion.classList.remove('hidden');
+        platosVisibles.forEach(plato => {
+          if (cantPlatosSecosMemoria[plato.id] === undefined) cantPlatosSecosMemoria[plato.id] = 0;
+          if (empPlatosSecosMemoria[plato.id] === undefined) empPlatosSecosMemoria[plato.id] = 0;
+
+          const precioEmpSecoActual = configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5;
+
+          const div = document.createElement('div');
+          div.className = "bg-slate-950/80 p-3 rounded-xl border border-amber-900/40 shadow-sm flex flex-col justify-between space-y-3";
+          div.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="font-bold text-slate-200 text-xs">${plato.nombre}</span>
+              <span class="text-xs bg-amber-950 text-amber-300 border border-amber-800/60 px-2 py-0.5 rounded font-black">C$${plato.precio}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-slate-400 mb-1 text-[10px] font-bold">Cantidad</label>
+                <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                  <button type="button" onclick="cambiarCantSeca('${plato.id}', -1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">-</button>
+                  <input type="number" id="seco_${plato.id}" value="${cantPlatosSecosMemoria[plato.id]}" min="0" class="w-full text-center font-bold text-xs bg-transparent text-white focus:outline-none" onchange="actualizarCantSecaInput('${plato.id}')">
+                  <button type="button" onclick="cambiarCantSeca('${plato.id}', 1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">+</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1 text-[10px] font-bold">📦 Empaque Comida (C$<span class="lblPrecioEmpaqueSeco">${precioEmpSecoActual}</span>)</label>
+                <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                  <button type="button" onclick="cambiarEmpSeca('${plato.id}', -1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">-</button>
+                  <input type="number" id="emp_seco_${plato.id}" value="${empPlatosSecosMemoria[plato.id]}" min="0" class="w-full text-center font-bold text-xs bg-transparent text-white focus:outline-none" onchange="actualizarEmpSecaInput('${plato.id}')">
+                  <button type="button" onclick="cambiarEmpSeca('${plato.id}', 1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">+</button>
+                </div>
+              </div>
+            </div>
+          `;
+          cont.appendChild(div);
+        });
+      }
+
+      const tbody = document.querySelector('#tablaPlatosSecos tbody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        platosSecos.forEach(p => {
+          const isDisp = p.disponible !== false;
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-amber-950/20';
+          tr.innerHTML = `
+            <td class="p-2 font-semibold text-slate-200">${p.nombre}</td>
+            <td class="p-2 font-bold text-amber-300">C$${p.precio}</td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="toggleDisponibilidadItem('platosSecos', '${p.id}')" class="px-2 py-1 text-[10px] font-bold rounded-lg ${isDisp ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60' : 'bg-red-950 text-red-300 border border-red-700/60'}">
+                ${isDisp ? '✅ Disponible' : '❌ Agotado'}
+              </button>
+            </td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="eliminarPlatoSeco('${p.id}')" class="text-red-400 hover:text-red-300 font-bold p-1">❌</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function renderizarBebidasUI() {
+      const cont = document.getElementById('contenedorBebidas');
+      const seccion = document.getElementById('seccionBebidas');
+      cont.innerHTML = '';
+
+      const bebidasVisibles = bebidas.filter(b => b.disponible !== false);
+      document.getElementById('lblCantBebidas').innerText = `${bebidasVisibles.length} bebida${bebidasVisibles.length !== 1 ? 's' : ''} disponible${bebidasVisibles.length !== 1 ? 's' : ''}`;
+
+      if (bebidasVisibles.length === 0) {
+        seccion.classList.add('hidden');
+      } else {
+        seccion.classList.remove('hidden');
+        bebidasVisibles.forEach(beb => {
+          if (cantBebidasMemoria[beb.id] === undefined) cantBebidasMemoria[beb.id] = 0;
+
+          const div = document.createElement('div');
+          div.className = "bg-slate-950/80 p-3 rounded-xl border border-blue-900/40 shadow-sm flex flex-col justify-between space-y-2";
+          div.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="font-bold text-slate-200 text-xs">${beb.nombre}</span>
+              <span class="text-xs bg-blue-950 text-blue-300 border border-blue-800/60 px-2 py-0.5 rounded font-black">C$${beb.precio}</span>
+            </div>
+            <div>
+              <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                <button type="button" onclick="cambiarCantBebida('${beb.id}', -1)" class="w-10 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">-</button>
+                <input type="number" id="bebida_${beb.id}" value="${cantBebidasMemoria[beb.id]}" min="0" class="w-full text-center font-bold bg-transparent text-white focus:outline-none" onchange="actualizarCantBebidaInput('${beb.id}')">
+                <button type="button" onclick="cambiarCantBebida('${beb.id}', 1)" class="w-10 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">+</button>
+              </div>
+            </div>
+          `;
+          cont.appendChild(div);
+        });
+      }
+
+      const tbody = document.querySelector('#tablaBebidas tbody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        bebidas.forEach(b => {
+          const isDisp = b.disponible !== false;
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-blue-950/20';
+          tr.innerHTML = `
+            <td class="p-2 font-semibold text-slate-200">${b.nombre}</td>
+            <td class="p-2 font-bold text-blue-300">C$${b.precio}</td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="toggleDisponibilidadItem('bebidas', '${b.id}')" class="px-2 py-1 text-[10px] font-bold rounded-lg ${isDisp ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60' : 'bg-red-950 text-red-300 border border-red-700/60'}">
+                ${isDisp ? '✅ Disponible' : '❌ Agotado'}
+              </button>
+            </td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="eliminarBebida('${b.id}')" class="text-red-400 hover:text-red-300 font-bold p-1">❌</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function renderizarExtrasUI() {
+      const cont = document.getElementById('contenedorExtras');
+      const seccion = document.getElementById('seccionExtras');
+      cont.innerHTML = '';
+
+      const extrasVisibles = extras.filter(e => e.disponible !== false);
+      document.getElementById('lblCantExtras').innerText = `${extrasVisibles.length} extra${extrasVisibles.length !== 1 ? 's' : ''} disponible${extrasVisibles.length !== 1 ? 's' : ''}`;
+
+      if (extrasVisibles.length === 0) {
+        seccion.classList.add('hidden');
+      } else {
+        seccion.classList.remove('hidden');
+        extrasVisibles.forEach(ext => {
+          if (cantExtrasMemoria[ext.id] === undefined) cantExtrasMemoria[ext.id] = 0;
+
+          const div = document.createElement('div');
+          div.className = "bg-slate-950/80 p-3 rounded-xl border border-emerald-900/40 shadow-sm flex flex-col justify-between space-y-2";
+          div.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="font-bold text-slate-200 text-xs">${ext.nombre}</span>
+              <span class="text-xs bg-emerald-950 text-emerald-300 border border-emerald-800/60 px-2 py-0.5 rounded font-black">C$${ext.precio}</span>
+            </div>
+            <div>
+              <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                <button type="button" onclick="cambiarCantExtra('${ext.id}', -1)" class="w-10 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">-</button>
+                <input type="number" id="extra_${ext.id}" value="${cantExtrasMemoria[ext.id]}" min="0" class="w-full text-center font-bold bg-transparent text-white focus:outline-none" onchange="actualizarCantExtraInput('${ext.id}')">
+                <button type="button" onclick="cambiarCantExtra('${ext.id}', 1)" class="w-10 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">+</button>
+              </div>
+            </div>
+          `;
+          cont.appendChild(div);
+        });
+      }
+
+      const tbody = document.querySelector('#tablaExtras tbody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        extras.forEach(ext => {
+          const isDisp = ext.disponible !== false;
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-emerald-950/20';
+          tr.innerHTML = `
+            <td class="p-2 font-semibold text-slate-200">${ext.nombre}</td>
+            <td class="p-2 font-bold text-emerald-300">C$${ext.precio}</td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="toggleDisponibilidadItem('extras', '${ext.id}')" class="px-2 py-1 text-[10px] font-bold rounded-lg ${isDisp ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60' : 'bg-red-950 text-red-300 border border-red-700/60'}">
+                ${isDisp ? '✅ Disponible' : '❌ Agotado'}
+              </button>
+            </td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="eliminarExtra('${ext.id}')" class="text-red-400 hover:text-red-300 font-bold p-1">❌</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function toggleDisponibilidadItem(tipo, id) {
+      if (tipo === 'platosSecos') {
+        const item = platosSecos.find(p => p.id === id);
+        if (item) {
+          item.disponible = (item.disponible === false) ? true : false;
+          localStorage.setItem('sopas_db_platos_secos_v6', JSON.stringify(platosSecos));
+          renderizarComidaSecaUI();
+        }
+      } else if (tipo === 'bebidas') {
+        const item = bebidas.find(b => b.id === id);
+        if (item) {
+          item.disponible = (item.disponible === false) ? true : false;
+          localStorage.setItem('sopas_db_bebidas_v6', JSON.stringify(bebidas));
+          renderizarBebidasUI();
+        }
+      } else if (tipo === 'extras') {
+        const item = extras.find(e => e.id === id);
+        if (item) {
+          item.disponible = (item.disponible === false) ? true : false;
+          localStorage.setItem('sopas_db_extras_v6', JSON.stringify(extras));
+          renderizarExtrasUI();
+        }
+      }
+      mostrarToast('🔄 Disponibilidad actualizada');
+    }
+
+    function cambiarCantSeca(id, delta) {
+      let val = (cantPlatosSecosMemoria[id] || 0) + delta;
+      val = Math.max(0, val);
+      cantPlatosSecosMemoria[id] = val;
+      const input = document.getElementById(`seco_${id}`);
+      if (input) input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarCantSecaInput(id) {
+      const input = document.getElementById(`seco_${id}`);
+      if (input) {
+        let val = parseInt(input.value) || 0;
+        val = Math.max(0, val);
+        cantPlatosSecosMemoria[id] = val;
+      }
+      actualizarSubtotales();
+    }
+
+    function cambiarEmpSeca(id, delta) {
+      let val = (empPlatosSecosMemoria[id] || 0) + delta;
+      val = Math.max(0, val);
+      empPlatosSecosMemoria[id] = val;
+      const input = document.getElementById(`emp_seco_${id}`);
+      if (input) input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarEmpSecaInput(id) {
+      const input = document.getElementById(`emp_seco_${id}`);
+      if (input) {
+        let val = parseInt(input.value) || 0;
+        val = Math.max(0, val);
+        empPlatosSecosMemoria[id] = val;
+      }
+      actualizarSubtotales();
+    }
+
+    function cambiarCantBebida(id, delta) {
+      let val = (cantBebidasMemoria[id] || 0) + delta;
+      val = Math.max(0, val);
+      cantBebidasMemoria[id] = val;
+      const input = document.getElementById(`bebida_${id}`);
+      if (input) input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarCantBebidaInput(id) {
+      const input = document.getElementById(`bebida_${id}`);
+      if (input) {
+        let val = parseInt(input.value) || 0;
+        val = Math.max(0, val);
+        cantBebidasMemoria[id] = val;
+      }
+      actualizarSubtotales();
+    }
+
+    function cambiarCantExtra(id, delta) {
+      let val = (cantExtrasMemoria[id] || 0) + delta;
+      val = Math.max(0, val);
+      cantExtrasMemoria[id] = val;
+      const input = document.getElementById(`extra_${id}`);
+      if (input) input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarCantExtraInput(id) {
+      const input = document.getElementById(`extra_${id}`);
+      if (input) {
+        let val = parseInt(input.value) || 0;
+        val = Math.max(0, val);
+        cantExtrasMemoria[id] = val;
+      }
+      actualizarSubtotales();
+    }
+
+    function agregarNuevoPlatoComida(e) {
+      e.preventDefault();
+      const nombre = document.getElementById('nuevoPlatoNombre').value.trim();
+      const precio = parseFloat(document.getElementById('nuevoPlatoPrecio').value) || 0;
+      if (!nombre || precio <= 0) return;
+
+      const nuevoId = 'plato_' + Date.now();
+      platosSecos.push({ id: nuevoId, nombre, precio, disponible: true });
+      localStorage.setItem('sopas_db_platos_secos_v6', JSON.stringify(platosSecos));
+
+      document.getElementById('nuevoPlatoNombre').value = '';
+      document.getElementById('nuevoPlatoPrecio').value = '';
+
+      renderizarComidaSecaUI();
+      mostrarToast(`✅ "${nombre}" agregado a Comida Seca`);
+    }
+
+    function eliminarPlatoSeco(id) {
+      platosSecos = platosSecos.filter(p => p.id !== id);
+      delete cantPlatosSecosMemoria[id];
+      delete empPlatosSecosMemoria[id];
+      localStorage.setItem('sopas_db_platos_secos_v6', JSON.stringify(platosSecos));
+      renderizarComidaSecaUI();
+      mostrarToast('🗑️ Plato eliminado del menú');
+    }
+
+    function agregarNuevaBebida(e) {
+      e.preventDefault();
+      const nombre = document.getElementById('nuevaBebidaNombre').value.trim();
+      const precio = parseFloat(document.getElementById('nuevaBebidaPrecio').value) || 0;
+      if (!nombre || precio <= 0) return;
+
+      const nuevoId = 'bebida_' + Date.now();
+      bebidas.push({ id: nuevoId, nombre, precio, disponible: true });
+      localStorage.setItem('sopas_db_bebidas_v6', JSON.stringify(bebidas));
+
+      document.getElementById('nuevaBebidaNombre').value = '';
+      document.getElementById('nuevaBebidaPrecio').value = '';
+
+      renderizarBebidasUI();
+      mostrarToast(`🥤 Bebida "${nombre}" agregada al menú`);
+    }
+
+    function eliminarBebida(id) {
+      bebidas = bebidas.filter(b => b.id !== id);
+      delete cantBebidasMemoria[id];
+      localStorage.setItem('sopas_db_bebidas_v6', JSON.stringify(bebidas));
+      renderizarBebidasUI();
+      mostrarToast('🗑️ Bebida eliminada del menú');
+    }
+
+    function agregarNuevoExtra(e) {
+      e.preventDefault();
+      const nombre = document.getElementById('nuevoExtraNombre').value.trim();
+      const precio = parseFloat(document.getElementById('nuevoExtraPrecio').value) || 0;
+      if (!nombre || precio <= 0) return;
+
+      const nuevoId = 'extra_' + Date.now();
+      extras.push({ id: nuevoId, nombre, precio, disponible: true });
+      localStorage.setItem('sopas_db_extras_v6', JSON.stringify(extras));
+
+      document.getElementById('nuevoExtraNombre').value = '';
+      document.getElementById('nuevoExtraPrecio').value = '';
+
+      renderizarExtrasUI();
+      mostrarToast(`🍚 Extra "${nombre}" agregado`);
+    }
+
+    function eliminarExtra(id) {
+      extras = extras.filter(e => e.id !== id);
+      delete cantExtrasMemoria[id];
+      localStorage.setItem('sopas_db_extras_v6', JSON.stringify(extras));
+      renderizarExtrasUI();
+      mostrarToast('🗑 Extra eliminada');
+    }
+
+
+    // ===== FUNCIONES DEL MENÚ DE DESAYUNOS =====
+    function guardarDesayunos() {
+      localStorage.setItem('sopas_db_desayunos_v1', JSON.stringify(desayunos));
+    }
+
+    function precioEmpaqueDesayuno() {
+      return configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5;
+    }
+
+    function grupoDesayunoTieneEmpaque(grupoId) {
+      const g = GRUPOS_DESAYUNO.find(x => x.id === grupoId);
+      return !!(g && g.empaque);
+    }
+
+    function resumenDesayunosOrden() {
+      let count = 0, monto = 0;
+      const pEmp = precioEmpaqueDesayuno();
+      desayunos.forEach(d => {
+        if (d.disponible === false) return;
+        const c = cantDesayunosMemoria[d.id] || 0;
+        const e = empDesayunosMemoria[d.id] || 0;
+        count += c;
+        monto += (c * d.precio) + (e * pEmp);
+      });
+      return { count, monto };
+    }
+
+    function hayOrdenEnCurso() {
+      const ids = ['monComp', 'monEmp', 'cosComp', 'cosEmp'];
+      if (ids.some(id => (parseInt(document.getElementById(id)?.value) || 0) > 0)) return true;
+      const alguno = m => Object.values(m).some(v => v > 0);
+      return alguno(cantPlatosSecosMemoria) || alguno(empPlatosSecosMemoria) || alguno(cantBebidasMemoria) ||
+             alguno(cantExtrasMemoria) || alguno(cantDesayunosMemoria) || alguno(empDesayunosMemoria);
+    }
+
+    function cambiarModoMenu() {
+      if (hayOrdenEnCurso()) {
+        mostrarToast('⚠️ Registra o limpia la orden en curso antes de cambiar de menú');
+        return;
+      }
+      modoMenu = (modoMenu === 'desayuno') ? 'almuerzo' : 'desayuno';
+      aplicarModoMenu();
+      mostrarToast(modoMenu === 'desayuno' ? '🍳 Menú de Desayunos' : '🍲 Menú de Almuerzo y Sopas');
+    }
+
+    function aplicarModoMenu() {
+      const des = (modoMenu === 'desayuno');
+      document.getElementById('menuAlmuerzoWrap').classList.toggle('hidden', des);
+      document.getElementById('seccionDesayunos').classList.toggle('hidden', !des);
+      document.getElementById('barraCategorias').classList.toggle('hidden', des);
+      document.getElementById('tituloSeleccion').innerText = des ? '🍳 Menú de Desayunos' : '📝 Selección de Productos';
+      document.getElementById('subtituloSeleccion').innerText = des
+        ? 'Selecciona los desayunos, extras y bebidas calientes o frías'
+        : 'Selecciona sopas, comida seca, bebidas y extras disponibles';
+      document.getElementById('iconModoMenu').innerText = des ? '🍲' : '🍳';
+      document.getElementById('lblBtnModoMenu').innerText = des ? 'Volver a Almuerzo' : 'Menú Desayunos';
+      document.getElementById('btnModoMenu').className = des
+        ? 'bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs shadow-md transition flex items-center gap-1.5'
+        : 'bg-gradient-to-r from-yellow-500 to-orange-400 hover:from-yellow-400 hover:to-orange-300 text-yellow-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shadow-md transition flex items-center gap-1.5';
+    }
+
+    function renderizarDesayunosUI() {
+      renderizarDesayunosMenu();
+      renderizarDesayunosAdmin();
+    }
+
+    function renderizarDesayunosMenu() {
+      const cont = document.getElementById('contenedorDesayunos');
+      if (!cont) return;
+      cont.innerHTML = '';
+      const pEmp = precioEmpaqueDesayuno();
+      let totalVisibles = 0;
+
+      GRUPOS_DESAYUNO.forEach(g => {
+        const items = desayunos.filter(d => d.grupo === g.id && d.disponible !== false);
+        if (items.length === 0) return;
+        totalVisibles += items.length;
+
+        let html = `
+          <div class="flex items-center justify-between border-b border-yellow-900/40 pb-2">
+            <h3 class="text-xs font-extrabold text-yellow-300 uppercase tracking-wider">${g.titulo}</h3>
+            <span class="text-[11px] text-yellow-400/80 font-semibold">${items.length} disponible${items.length !== 1 ? 's' : ''}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">`;
+
+        items.forEach(d => {
+          if (cantDesayunosMemoria[d.id] === undefined) cantDesayunosMemoria[d.id] = 0;
+          if (empDesayunosMemoria[d.id] === undefined) empDesayunosMemoria[d.id] = 0;
+
+          const bloqueEmp = g.empaque ? `
+              <div>
+                <label class="block text-slate-400 mb-1 text-[10px] font-bold">📦 Empaque (C$<span class="lblPrecioEmpaqueSeco">${pEmp}</span>)</label>
+                <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                  <button type="button" onclick="cambiarEmpDesayuno('${d.id}', -1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">-</button>
+                  <input type="number" id="des_emp_${d.id}" value="${empDesayunosMemoria[d.id]}" min="0" class="w-full text-center font-bold text-xs bg-transparent text-white focus:outline-none" onchange="actualizarEmpDesayunoInput('${d.id}')">
+                  <button type="button" onclick="cambiarEmpDesayuno('${d.id}', 1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">+</button>
+                </div>
+              </div>` : '';
+
+          html += `
+            <div class="bg-slate-950/80 p-3 rounded-xl border border-yellow-900/40 shadow-sm flex flex-col justify-between space-y-3">
+              <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-1.5">
+                <span class="font-bold text-slate-200 text-xs">${d.nombre}</span>
+                <span class="text-xs bg-yellow-950 text-yellow-300 border border-yellow-800/60 px-2 py-0.5 rounded font-black whitespace-nowrap">C$${d.precio}</span>
+              </div>
+              <div class="grid grid-cols-1 ${g.empaque ? 'sm:grid-cols-2' : ''} gap-2">
+                <div>
+                  <label class="block text-slate-400 mb-1 text-[10px] font-bold">Cantidad</label>
+                  <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                    <button type="button" onclick="cambiarCantDesayuno('${d.id}', -1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">-</button>
+                    <input type="number" id="des_cant_${d.id}" value="${cantDesayunosMemoria[d.id]}" min="0" class="w-full text-center font-bold text-xs bg-transparent text-white focus:outline-none" onchange="actualizarCantDesayunoInput('${d.id}')">
+                    <button type="button" onclick="cambiarCantDesayuno('${d.id}', 1)" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white font-black text-base flex items-center justify-center">+</button>
+                  </div>
+                </div>
+                ${bloqueEmp}
+              </div>
+            </div>`;
+        });
+
+        html += '</div>';
+        const sec = document.createElement('div');
+        sec.className = 'bg-yellow-950/30 border border-yellow-900/40 p-4 sm:p-5 rounded-2xl space-y-3 shadow-sm';
+        sec.innerHTML = html;
+        cont.appendChild(sec);
+      });
+
+      if (totalVisibles === 0) {
+        cont.innerHTML = '<p class="text-xs text-slate-400 p-3">No hay desayunos disponibles. Agrégalos o actívalos en Modo Admin.</p>';
+      }
+      const lbl = document.getElementById('lblCantDesayunos');
+      if (lbl) lbl.innerText = `${totalVisibles} opci${totalVisibles !== 1 ? 'ones' : 'ón'} disponible${totalVisibles !== 1 ? 's' : ''}`;
+    }
+
+    function renderizarDesayunosAdmin() {
+      const sel = document.getElementById('nuevoDesGrupo');
+      if (sel && sel.options.length === 0) {
+        GRUPOS_DESAYUNO.forEach(g => {
+          const op = document.createElement('option');
+          op.value = g.id;
+          op.textContent = g.titulo;
+          sel.appendChild(op);
+        });
+      }
+
+      const tbody = document.querySelector('#tablaDesayunos tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      GRUPOS_DESAYUNO.forEach(g => {
+        desayunos.filter(d => d.grupo === g.id).forEach(d => {
+          const isDisp = d.disponible !== false;
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-yellow-950/20';
+          tr.innerHTML = `
+            <td class="p-2 font-semibold text-slate-200">${d.nombre}</td>
+            <td class="p-2 text-slate-400 whitespace-nowrap">${g.titulo}</td>
+            <td class="p-2"><input type="number" min="1" step="any" value="${d.precio}" onchange="cambiarPrecioDesayuno('${d.id}', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1 font-bold text-yellow-300 text-center"></td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="toggleDisponibilidadDesayuno('${d.id}')" class="px-2 py-1 text-[10px] font-bold rounded-lg ${isDisp ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60' : 'bg-red-950 text-red-300 border border-red-700/60'}">
+                ${isDisp ? '✅ Disponible' : '❌ Agotado'}
+              </button>
+            </td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="eliminarDesayuno('${d.id}')" class="text-red-400 hover:text-red-300 font-bold p-1">❌</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function cambiarCantDesayuno(id, delta) {
+      let val = Math.max(0, (cantDesayunosMemoria[id] || 0) + delta);
+      cantDesayunosMemoria[id] = val;
+      const input = document.getElementById(`des_cant_${id}`);
+      if (input) input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarCantDesayunoInput(id) {
+      const input = document.getElementById(`des_cant_${id}`);
+      if (input) cantDesayunosMemoria[id] = Math.max(0, parseInt(input.value) || 0);
+      actualizarSubtotales();
+    }
+
+    function cambiarEmpDesayuno(id, delta) {
+      let val = Math.max(0, (empDesayunosMemoria[id] || 0) + delta);
+      empDesayunosMemoria[id] = val;
+      const input = document.getElementById(`des_emp_${id}`);
+      if (input) input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarEmpDesayunoInput(id) {
+      const input = document.getElementById(`des_emp_${id}`);
+      if (input) empDesayunosMemoria[id] = Math.max(0, parseInt(input.value) || 0);
+      actualizarSubtotales();
+    }
+
+    function agregarNuevoDesayuno(e) {
+      e.preventDefault();
+      const nombre = document.getElementById('nuevoDesNombre').value.trim();
+      const precio = parseFloat(document.getElementById('nuevoDesPrecio').value) || 0;
+      const grupo = document.getElementById('nuevoDesGrupo').value;
+      if (!nombre || precio <= 0) return;
+
+      desayunos.push({ id: 'des_' + Date.now(), grupo, nombre, precio, disponible: true });
+      guardarDesayunos();
+      document.getElementById('nuevoDesNombre').value = '';
+      document.getElementById('nuevoDesPrecio').value = '';
+      renderizarDesayunosUI();
+      mostrarToast(`🍳 "${nombre}" agregado a Desayunos`);
+    }
+
+    function eliminarDesayuno(id) {
+      desayunos = desayunos.filter(d => d.id !== id);
+      delete cantDesayunosMemoria[id];
+      delete empDesayunosMemoria[id];
+      guardarDesayunos();
+      renderizarDesayunosUI();
+      actualizarSubtotales();
+      mostrarToast('🗑️ Desayuno eliminado del menú');
+    }
+
+    function toggleDisponibilidadDesayuno(id) {
+      const item = desayunos.find(d => d.id === id);
+      if (!item) return;
+      item.disponible = (item.disponible === false) ? true : false;
+      guardarDesayunos();
+      renderizarDesayunosUI();
+      actualizarSubtotales();
+      mostrarToast('🔄 Disponibilidad actualizada');
+    }
+
+    function cambiarPrecioDesayuno(id, valor) {
+      const precio = parseFloat(valor) || 0;
+      const item = desayunos.find(d => d.id === id);
+      if (!item || precio <= 0) { renderizarDesayunosAdmin(); return; }
+      item.precio = precio;
+      guardarDesayunos();
+      renderizarDesayunosMenu();
+      actualizarSubtotales();
+      mostrarToast(`💾 Precio de "${item.nombre}" actualizado: C$${precio}`);
+    }
+
+    function guardarPreciosConfig() {
+      configPrecios.nombreCostilla = document.getElementById('cfgNombreCostilla').value.trim() || "Sopa de Costilla Alta";
+      configPrecios.costillaComp = parseFloat(document.getElementById('cfgCostillaComp').value) || 220;
+      configPrecios.costillaDisponible = document.getElementById('cfgCostillaDisponible').checked;
+
+      configPrecios.nombreMondongo = document.getElementById('cfgNombreMondongo').value.trim() || "Sopa de Mondongo";
+      configPrecios.mondongoComp = parseFloat(document.getElementById('cfgMondongoComp').value) || 220;
+      configPrecios.mondongoDisponible = document.getElementById('cfgMondongoDisponible').checked;
+
+      configPrecios.empaque = parseFloat(document.getElementById('cfgEmpaqueSopa').value) || 20;
+      configPrecios.empaqueSeco = parseFloat(document.getElementById('cfgEmpaqueSeco').value) || 5;
+
+      localStorage.setItem('sopas_db_config_v6', JSON.stringify(configPrecios));
+      actualizarEtiquetasPrecios();
+      renderizarSopasFormUI();
+      renderizarComidaSecaUI();
+      renderizarDesayunosMenu();
+      mostrarToast('💾 Nombres, precios y disponibilidad guardados');
+    }
+
+    function cambiarFecha() {
+      actualizarVista();
+    }
+
+    function cambiarCant(id, delta) {
+      const input = document.getElementById(id);
+      if (!input) return;
+      let val = parseInt(input.value) || 0;
+      val = Math.max(0, val + delta);
+      input.value = val;
+      actualizarSubtotales();
+    }
+
+    function cambiarCantSopa(idInput, delta) {
+      const input = document.getElementById(idInput);
+      let val = parseInt(input.value) || 0;
+      val = Math.max(0, val + delta);
+      input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarSopaInput(idInput) {
+      const input = document.getElementById(idInput);
+      let val = parseInt(input.value) || 0;
+      val = Math.max(0, val);
+      input.value = val;
+      actualizarSubtotales();
+    }
+
+    function actualizarSubtotales() {
+      const monComp = configPrecios.mondongoDisponible !== false ? (parseInt(document.getElementById('monComp')?.value) || 0) : 0;
+      const monEmp = parseInt(document.getElementById('monEmp')?.value) || 0;
+      const cosComp = configPrecios.costillaDisponible !== false ? (parseInt(document.getElementById('cosComp')?.value) || 0) : 0;
+      const cosEmp = parseInt(document.getElementById('cosEmp')?.value) || 0;
+
+      const pago = document.getElementById('pago').value;
+      const precioEmpSopa = configPrecios.empaque !== undefined ? configPrecios.empaque : 20;
+      const precioEmpSeco = configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5;
+
+      let totalPlatosSecosCount = 0;
+      let montoPlatosSecos = 0;
+      platosSecos.forEach(p => {
+        if (p.disponible !== false) {
+          const cant = cantPlatosSecosMemoria[p.id] || 0;
+          const emp = empPlatosSecosMemoria[p.id] || 0;
+          totalPlatosSecosCount += cant;
+          montoPlatosSecos += (cant * p.precio) + (emp * precioEmpSeco);
+        }
+      });
+
+      let totalBebidasCount = 0;
+      let montoBebidas = 0;
+      bebidas.forEach(b => {
+        if (b.disponible !== false) {
+          const cant = cantBebidasMemoria[b.id] || 0;
+          totalBebidasCount += cant;
+          montoBebidas += (cant * b.precio);
+        }
+      });
+
+      let totalExtrasCount = 0;
+      let montoExtras = 0;
+      extras.forEach(ext => {
+        if (ext.disponible !== false) {
+          const cant = cantExtrasMemoria[ext.id] || 0;
+          totalExtrasCount += cant;
+          montoExtras += (cant * ext.precio);
+        }
+      });
+
+      const resDesayunos = resumenDesayunosOrden();
+      const montoDesayunos = resDesayunos.monto;
+
+      const totalSopas = monComp + cosComp;
+      const totalItems = totalSopas + totalPlatosSecosCount + totalBebidasCount + totalExtrasCount + resDesayunos.count;
+
+      const montoBruto = 
+        (monComp * configPrecios.mondongoComp) + (monEmp * precioEmpSopa) +
+        (cosComp * configPrecios.costillaComp) + (cosEmp * precioEmpSopa) +
+        montoExtras + montoPlatosSecos + montoBebidas + montoDesayunos;
+
+      const montoNeto = pago === 'Tarjeta' ? Math.round(montoBruto * (1 - configPrecios.comisionPOS)) : montoBruto;
+
+      document.getElementById('subtotalItemsCount').innerText = `${totalItems} ítem${totalItems !== 1 ? 's' : ''}`;
+      document.getElementById('subtotalMontoCliente').innerText = `C$${montoBruto}`;
+      
+      const pagaCon = parseFloat(document.getElementById('montoPagaCon').value) || 0;
+      const lblVuelto = document.getElementById('lblMontoVuelto');
+      if (pagaCon > 0 && montoBruto > 0) {
+        const vuelto = pagaCon - montoBruto;
+        if (vuelto < 0) {
+          lblVuelto.innerText = `Faltan C$${Math.abs(vuelto)}`;
+          lblVuelto.className = "text-lg font-black text-red-400";
+        } else {
+          lblVuelto.innerText = `C$${vuelto}`;
+          lblVuelto.className = "text-lg font-black text-emerald-400";
+        }
+      } else {
+        lblVuelto.innerText = `C$0`;
+        lblVuelto.className = "text-lg font-black text-emerald-400";
+      }
+
+      const lblDescuento = document.getElementById('subtotalDescuentoTarj');
+      if (pago === 'Tarjeta' && montoBruto > 0) {
+        lblDescuento.innerText = `Pago con tarjeta (Neto estimado: C$${montoNeto})`;
+        lblDescuento.classList.remove('hidden');
+      } else {
+        lblDescuento.classList.add('hidden');
+      }
+
+      let textoBoton = `${totalItems} ítem${totalItems !== 1 ? 's' : ''} - C$${montoBruto}`;
+      document.getElementById('badgeTotalOrden').innerText = textoBoton;
+    }
+
+    function limpiarFormularioOrden() {
+      ['monComp', 'monEmp', 'cosComp', 'cosEmp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 0;
+      });
+      platosSecos.forEach(p => {
+        cantPlatosSecosMemoria[p.id] = 0;
+        empPlatosSecosMemoria[p.id] = 0;
+      });
+      bebidas.forEach(b => { cantBebidasMemoria[b.id] = 0; });
+      extras.forEach(e => { cantExtrasMemoria[e.id] = 0; });
+      desayunos.forEach(d => { cantDesayunosMemoria[d.id] = 0; empDesayunosMemoria[d.id] = 0; });
+      document.getElementById('montoPagaCon').value = '';
+      renderizarComidaSecaUI();
+      renderizarBebidasUI();
+      renderizarExtrasUI();
+      renderizarDesayunosMenu();
+      document.getElementById('notaOrden').value = '';
+      actualizarSubtotales();
+    }
+
+    function guardarOrden(e) {
+      e.preventDefault();
+
+      const monComp = configPrecios.mondongoDisponible !== false ? (parseInt(document.getElementById('monComp')?.value) || 0) : 0;
+      const monEmp = parseInt(document.getElementById('monEmp')?.value) || 0;
+      const cosComp = configPrecios.costillaDisponible !== false ? (parseInt(document.getElementById('cosComp')?.value) || 0) : 0;
+      const cosEmp = parseInt(document.getElementById('cosEmp')?.value) || 0;
+
+      const precioEmpSopa = configPrecios.empaque !== undefined ? configPrecios.empaque : 20;
+      const precioEmpSeco = configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5;
+
+      let detallePlatosSecos = [];
+      let montoPlatosSecos = 0;
+      let totalPlatosSecosCount = 0;
+      platosSecos.forEach(p => {
+        if (p.disponible !== false) {
+          const cant = cantPlatosSecosMemoria[p.id] || 0;
+          const emp = empPlatosSecosMemoria[p.id] || 0;
+          if (cant > 0 || emp > 0) {
+            totalPlatosSecosCount += cant;
+            montoPlatosSecos += (cant * p.precio) + (emp * precioEmpSeco);
+            detallePlatosSecos.push({ id: p.id, nombre: p.nombre, cant, emp, precio: p.precio, precioEmp: precioEmpSeco });
+          }
+        }
+      });
+
+      let detalleBebidas = [];
+      let montoBebidas = 0;
+      bebidas.forEach(b => {
+        if (b.disponible !== false) {
+          const cant = cantBebidasMemoria[b.id] || 0;
+          if (cant > 0) {
+            montoBebidas += (cant * b.precio);
+            detalleBebidas.push({ id: b.id, nombre: b.nombre, cant, precio: b.precio });
+          }
+        }
+      });
+
+      let detalleExtras = [];
+      let montoExtras = 0;
+      extras.forEach(ext => {
+        if (ext.disponible !== false) {
+          const cant = cantExtrasMemoria[ext.id] || 0;
+          if (cant > 0) {
+            montoExtras += (cant * ext.precio);
+            detalleExtras.push({ id: ext.id, nombre: ext.nombre, cant, precio: ext.precio });
+          }
+        }
+      });
+
+      let detalleDesayunos = [];
+      let montoDesayunos = 0;
+      let totalDesayunosCount = 0;
+      desayunos.forEach(d => {
+        if (d.disponible !== false) {
+          const cant = cantDesayunosMemoria[d.id] || 0;
+          const emp = empDesayunosMemoria[d.id] || 0;
+          if (cant > 0 || emp > 0) {
+            totalDesayunosCount += cant;
+            montoDesayunos += (cant * d.precio) + (emp * precioEmpSeco);
+            detalleDesayunos.push({ id: d.id, nombre: d.nombre, grupo: d.grupo, cant, emp, precio: d.precio, precioEmp: precioEmpSeco });
+          }
+        }
+      });
+
+      const canal = document.getElementById('canal').value;
+      const pago = document.getElementById('pago').value;
+      const nota = document.getElementById('notaOrden').value.trim();
+
+      const totalSopas = monComp + cosComp;
+      const totalItems = totalSopas + totalPlatosSecosCount + detalleBebidas.length + detalleExtras.length + totalDesayunosCount;
+
+      if (totalItems === 0) {
+        mostrarToast('⚠️ Selecciona al menos un producto.');
+        return;
+      }
+
+      const montoBruto = 
+        (monComp * configPrecios.mondongoComp) + (monEmp * precioEmpSopa) +
+        (cosComp * configPrecios.costillaComp) + (cosEmp * precioEmpSopa) +
+        montoExtras + montoPlatosSecos + montoBebidas + montoDesayunos;
+
+      const comision = pago === 'Tarjeta' ? (montoBruto * configPrecios.comisionPOS) : 0;
+      const montoNeto = montoBruto - comision;
+
+      const ordenes = getOrdenesFechaActual();
+      const nuevaOrden = {
+        id: Date.now(),
+        hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        monComp, monEmp,
+        cosComp, cosEmp,
+        detallePlatosSecos,
+        detalleBebidas,
+        detalleExtras,
+        detalleDesayunos,
+        canal, pago, nota,
+        totalSopas,
+        montoBruto,
+        montoNeto,
+        comisionPOS: comision
+      };
+
+      ordenes.push(nuevaOrden);
+      limpiarFormularioOrden();
+      guardarEnMemoria(ordenes, null);
+      mostrarToast(`✅ ¡Orden registrada! (C$${montoBruto})`);
+    }
+
+    function guardarGasto(e) {
+      e.preventDefault();
+      const concepto = document.getElementById('conceptoGasto').value.trim();
+      const monto = parseFloat(document.getElementById('montoGasto').value) || 0;
+      if (!concepto || monto <= 0) return;
+
+      const gastos = getGastosFechaActual();
+      gastos.push({ id: Date.now(), hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), concepto, monto });
+      guardarEnMemoria(null, gastos);
+      document.getElementById('conceptoGasto').value = '';
+      document.getElementById('montoGasto').value = '';
+      mostrarToast('💸 Gasto registrado');
+    }
+
+    function eliminarGasto(id) {
+      if (!esModoAdmin) return;
+      let gastos = getGastosFechaActual();
+      gastos = gastos.filter(g => g.id !== id);
+      guardarEnMemoria(null, gastos);
+      mostrarToast('🗑️ Gasto eliminado');
+    }
+
+    function eliminarOrden(id) {
+      if (!esModoAdmin) return;
+      let ordenes = getOrdenesFechaActual();
+      ordenes = ordenes.filter(o => o.id !== id);
+      guardarEnMemoria(ordenes, null);
+      mostrarToast('🗑️ Orden eliminada');
+    }
+
+    function abrirConfirmModal() {
+      document.getElementById('modalFechaText').innerText = fechaInput.value;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function cerrarConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function ejecutarReiniciarDia() {
+      const fecha = fechaInput.value;
+      delete dbOrdenes[fecha];
+      delete dbGastos[fecha];
+      localStorage.setItem('sopas_db_ordenes_v4', JSON.stringify(dbOrdenes));
+      localStorage.setItem('sopas_db_gastos_v4', JSON.stringify(dbGastos));
+      cerrarConfirmModal();
+      actualizarVista();
+      mostrarToast('🧹 Datos del día limpiados');
+    }
+
+    function mostrarToast(mensaje) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = mensaje;
+      toast.classList.remove('hidden');
+      setTimeout(() => { toast.classList.add('hidden'); }, 3000);
+    }
+
+    // EXPORTACIÓN CSV COMPLETA CON COLUMNAS PARA CADA PRODUCTO Y CATEGORÍA POSIBLE (FLAT FORMAT)
+    function exportarCSV() {
+      const ordenes = getOrdenesFechaActual();
+      if (ordenes.length === 0) {
+        mostrarToast('⚠️ No hay órdenes registradas para exportar.');
+        return;
+      }
+
+      const precioEmpSopa = configPrecios.empaque !== undefined ? configPrecios.empaque : 20;
+      const precioEmpSeco = configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5;
+
+      // Generar encabezados dinámicos para platos secos, bebidas y extras actuales
+      let headers = [
+        "ID_Orden", "Hora", "Canal", "Pago", "Nota_Cliente",
+        "Costilla_Cant", "Costilla_Subtotal",
+        "EmpSopaCostilla_Cant", "EmpSopaCostilla_Subtotal",
+        "Mondongo_Cant", "Mondongo_Subtotal",
+        "EmpSopaMondongo_Cant", "EmpSopaMondongo_Subtotal"
+      ];
+
+      platosSecos.forEach(p => {
+        headers.push(`${p.nombre.replace(/,/g, '')}_Cant`);
+        headers.push(`${p.nombre.replace(/,/g, '')}_Subtotal`);
+        headers.push(`Emp_${p.nombre.replace(/,/g, '')}_Cant`);
+        headers.push(`Emp_${p.nombre.replace(/,/g, '')}_Subtotal`);
+      });
+
+      bebidas.forEach(b => {
+        headers.push(`${b.nombre.replace(/,/g, '')}_Cant`);
+        headers.push(`${b.nombre.replace(/,/g, '')}_Subtotal`);
+      });
+
+      extras.forEach(ext => {
+        headers.push(`${ext.nombre.replace(/,/g, '')}_Cant`);
+        headers.push(`${ext.nombre.replace(/,/g, '')}_Subtotal`);
+      });
+
+      desayunos.forEach(d => {
+        const n = 'Des_' + d.nombre.replace(/,/g, '');
+        headers.push(`${n}_Cant`, `${n}_Subtotal`);
+        if (grupoDesayunoTieneEmpaque(d.grupo)) headers.push(`Emp_${n}_Cant`, `Emp_${n}_Subtotal`);
+      });
+
+      headers.push("Monto_Bruto", "Monto_Neto");
+
+      let csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
+
+      ordenes.forEach(o => {
+        const notaEscapada = `"${(o.nota || '').replace(/"/g, '""')}"`;
+        
+        let row = [
+          o.id,
+          o.hora,
+          o.canal,
+          o.pago,
+          notaEscapada,
+          o.cosComp || 0,
+          (o.cosComp || 0) * configPrecios.costillaComp,
+          o.cosEmp || 0,
+          (o.cosEmp || 0) * precioEmpSopa,
+          o.monComp || 0,
+          (o.monComp || 0) * configPrecios.mondongoComp,
+          o.monEmp || 0,
+          (o.monEmp || 0) * precioEmpSopa
+        ];
+
+        // Platos secos
+        platosSecos.forEach(p => {
+          let found = o.detallePlatosSecos ? o.detallePlatosSecos.find(item => item.id === p.id) : null;
+          let cant = found ? found.cant : 0;
+          let sub = cant * p.precio;
+          let empCant = found ? found.emp : 0;
+          let empSub = empCant * precioEmpSeco;
+          row.push(cant, sub, empCant, empSub);
+        });
+
+        // Bebidas
+        bebidas.forEach(b => {
+          let found = o.detalleBebidas ? o.detalleBebidas.find(item => item.id === b.id) : null;
+          let cant = found ? found.cant : 0;
+          let sub = cant * b.precio;
+          row.push(cant, sub);
+        });
+
+        // Extras
+        extras.forEach(ext => {
+          let found = o.detalleExtras ? o.detalleExtras.find(item => item.id === ext.id) : null;
+          let cant = found ? found.cant : 0;
+          let sub = cant * ext.precio;
+          row.push(cant, sub);
+        });
+
+        // Desayunos
+        desayunos.forEach(d => {
+          const found = o.detalleDesayunos ? o.detalleDesayunos.find(item => item.id === d.id) : null;
+          const cant = found ? found.cant : 0;
+          row.push(cant, found ? cant * found.precio : 0);
+          if (grupoDesayunoTieneEmpaque(d.grupo)) {
+            const emp = found ? found.emp : 0;
+            row.push(emp, found ? emp * (found.precioEmp ?? precioEmpSeco) : 0);
+          }
+        });
+
+        row.push(o.montoBruto, Math.round(o.montoNeto));
+
+        csvContent += row.join(",") + "\n";
+      });
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Ventas_Columnas_Completas_Rancho_${fechaInput.value}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      mostrarToast('📊 CSV exportado con columnas detalladas para todo');
+    }
+
+    function actualizarVista() {
+      const fecha = fechaInput.value;
+      document.getElementById('txtFechaSpan').innerText = fecha;
+
+      const ordenes = getOrdenesFechaActual();
+      const gastos = getGastosFechaActual();
+      const filtro = (document.getElementById('filtroTabla')?.value || '').toLowerCase();
+
+      // Render Tabla Gastos
+      const tbodyGastos = document.querySelector('#tablaGastos tbody');
+      tbodyGastos.innerHTML = '';
+      let totalGastos = 0;
+
+      if (gastos.length === 0) {
+        tbodyGastos.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-500">Sin gastos registrados en la fecha.</td></tr>`;
+      } else {
+        gastos.forEach(g => {
+          totalGastos += g.monto;
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/50';
+          tr.innerHTML = `
+            <td class="p-2.5 font-medium text-slate-400">${g.hora}</td>
+            <td class="p-2.5 font-semibold text-slate-200">${g.concepto}</td>
+            <td class="p-2.5 font-bold text-red-400">C$${g.monto}</td>
+            <td class="p-2.5 text-center">
+              <button onclick="eliminarGasto(${g.id})" class="text-red-400 hover:text-red-300 font-bold p-1">❌</button>
+            </td>
+          `;
+          tbodyGastos.appendChild(tr);
+        });
+      }
+
+      let sumCostillaCant = 0, sumCostillaDinero = 0;
+      let sumMondongoCant = 0, sumMondongoDinero = 0;
+      let sumEmpSopaCant = 0, sumEmpSopaDinero = 0;
+      let sumComidaCant = 0, sumComidaDinero = 0;
+      let sumEmpComidaCant = 0, sumEmpComidaDinero = 0;
+      let sumTortillasCant = 0, sumTortillasDinero = 0;
+      let sumArrozCant = 0, sumArrozDinero = 0;
+      let sumBebidasCant = 0, sumBebidasDinero = 0;
+      let sumDesCant = 0, sumDesDinero = 0, sumEmpDesCant = 0, sumEmpDesDinero = 0;
+      
+      let totalBruto = 0, totalNeto = 0;
+
+      const precioEmpSopa = configPrecios.empaque !== undefined ? configPrecios.empaque : 20;
+
+      const ordenesFiltradas = ordenes.filter(o => {
+        if (!filtro) return true;
+        const nota = (o.nota || '').toLowerCase();
+        const canal = (o.canal || '').toLowerCase();
+        return nota.includes(filtro) || canal.includes(filtro);
+      });
+
+      const tbodyOrdenes = document.querySelector('#tablaOrdenes tbody');
+      tbodyOrdenes.innerHTML = '';
+
+      if (ordenesFiltradas.length === 0) {
+        tbodyOrdenes.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-500 font-medium">No hay órdenes registradas.</td></tr>`;
+      } else {
+        [...ordenesFiltradas].reverse().forEach((o, index) => {
+          totalBruto += o.montoBruto;
+          totalNeto += o.montoNeto;
+
+          const mComp = o.monComp || 0;
+          const mEmp = o.monEmp || 0;
+          const cComp = o.cosComp || 0;
+          const cEmp = o.cosEmp || 0;
+
+          sumCostillaCant += cComp;
+          sumCostillaDinero += (cComp * configPrecios.costillaComp);
+
+          sumMondongoCant += mComp;
+          sumMondongoDinero += (mComp * configPrecios.mondongoComp);
+
+          const empSopaCantTotal = mEmp + cEmp;
+          const empSopaDineroTotal = empSopaCantTotal * precioEmpSopa;
+          sumEmpSopaCant += empSopaCantTotal;
+          sumEmpSopaDinero += empSopaDineroTotal;
+
+          let detalles = [];
+          if (cComp > 0) detalles.push(`🥩 ${configPrecios.nombreCostilla}: ${cComp}`);
+          if (cEmp > 0) detalles.push(`📦 Emp Sopa: ${cEmp}`);
+          if (mComp > 0) detalles.push(`🍲 ${configPrecios.nombreMondongo}: ${mComp}`);
+          if (mEmp > 0) detalles.push(`📦 Emp Sopa: ${mEmp}`);
+
+          if (o.detallePlatosSecos) {
+            o.detallePlatosSecos.forEach(ps => {
+              sumComidaCant += ps.cant;
+              sumComidaDinero += (ps.cant * ps.precio);
+              detalles.push(`🍛 ${ps.nombre}: ${ps.cant}`);
+
+              if (ps.emp > 0) {
+                sumEmpComidaCant += ps.emp;
+                const pEmp = ps.precioEmp || (configPrecios.empaqueSeco !== undefined ? configPrecios.empaqueSeco : 5);
+                sumEmpComidaDinero += (ps.emp * pEmp);
+                detalles.push(`📦 Emp Comida: ${ps.emp}`);
+              }
+            });
+          }
+
+          if (o.detalleBebidas) {
+            o.detalleBebidas.forEach(b => {
+              sumBebidasCant += b.cant;
+              sumBebidasDinero += (b.cant * b.precio);
+              detalles.push(`🥤 ${b.nombre}: ${b.cant}`);
+            });
+          }
+
+          if (o.detalleExtras) {
+            o.detalleExtras.forEach(ext => {
+              const nombreLower = ext.nombre.toLowerCase();
+              if (nombreLower.includes('tortilla')) {
+                sumTortillasCant += ext.cant;
+                sumTortillasDinero += (ext.cant * ext.precio);
+              } else if (nombreLower.includes('arroz')) {
+                sumArrozCant += ext.cant;
+                sumArrozDinero += (ext.cant * ext.precio);
+              }
+              detalles.push(`🍚 ${ext.nombre}: ${ext.cant}`);
+            });
+          }
+
+          if (o.detalleDesayunos) {
+            o.detalleDesayunos.forEach(ds => {
+              sumDesCant += ds.cant;
+              sumDesDinero += (ds.cant * ds.precio);
+              detalles.push(`🍳 ${ds.nombre}: ${ds.cant}`);
+              if (ds.emp > 0) {
+                sumEmpDesCant += ds.emp;
+                sumEmpDesDinero += (ds.emp * (ds.precioEmp ?? 5));
+                detalles.push(`📦 Emp Desayuno: ${ds.emp}`);
+              }
+            });
+          }
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/50 transition';
+          tr.innerHTML = `
+            <td class="p-3 font-semibold text-slate-300 whitespace-nowrap">
+              <span class="block text-[11px] font-normal text-slate-500">#${ordenes.length - index} ${o.nota ? `• <b class="text-slate-200">${o.nota}</b>` : ''}</span>
+              ${o.hora}
+            </td>
+            <td class="p-3">
+              <div class="text-slate-200 font-medium">${detalles.join(' | ')}</div>
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              <div class="font-bold text-slate-100">C$${o.montoBruto}</div>
+              ${(o.pago === 'Tarjeta' && esModoAdmin) ? `<div class="text-[10px] text-emerald-400 font-semibold">Neto: C$${Math.round(o.montoNeto)}</div>` : ''}
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${o.canal === 'PedidosYa' ? 'bg-red-950 text-red-300 border border-red-800/60' : 'bg-blue-950 text-blue-300 border border-blue-800/60'}">
+                ${o.canal}
+              </span>
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${o.pago === 'Efectivo' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60' : 'bg-purple-950 text-purple-300 border border-purple-700/60'}">
+                ${o.pago}
+              </span>
+            </td>
+            <td class="p-3 text-center whitespace-nowrap solo-admin ${esModoAdmin ? '' : 'hidden'}">
+              <button onclick="eliminarOrden(${o.id})" class="text-red-400 hover:text-red-300 font-bold p-1">❌</button>
+            </td>
+          `;
+          tbodyOrdenes.appendChild(tr);
+        });
+      }
+
+      // Totales generales de sopas y comida
+      const totalSopasCant = sumCostillaCant + sumMondongoCant;
+      const totalSopasDinero = sumCostillaDinero + sumMondongoDinero;
+
+      document.getElementById('totalGeneralSopasCant').innerText = `${totalSopasCant} sopas`;
+      document.getElementById('totalGeneralSopasDinero').innerText = `C$${totalSopasDinero}`;
+
+      document.getElementById('totalGeneralComidaCant').innerText = `${sumComidaCant} platos`;
+      document.getElementById('totalGeneralComidaDinero').innerText = `C$${sumComidaDinero}`;
+
+      // Desgloses individuales
+      document.getElementById('sumCostillaCant').innerText = sumCostillaCant;
+      document.getElementById('sumCostillaDinero').innerText = `C$${sumCostillaDinero}`;
+
+      document.getElementById('sumMondongoCant').innerText = sumMondongoCant;
+      document.getElementById('sumMondongoDinero').innerText = `C$${sumMondongoDinero}`;
+
+      document.getElementById('sumEmpSopaCant').innerText = sumEmpSopaCant;
+      document.getElementById('sumEmpSopaDinero').innerText = `C$${sumEmpSopaDinero}`;
+
+      document.getElementById('sumComidaCant').innerText = sumComidaCant;
+      document.getElementById('sumComidaDinero').innerText = `C$${sumComidaDinero}`;
+
+      document.getElementById('sumEmpComidaCant').innerText = sumEmpComidaCant;
+      document.getElementById('sumEmpComidaDinero').innerText = `C$${sumEmpComidaDinero}`;
+
+      document.getElementById('sumTortillasCant').innerText = sumTortillasCant;
+      document.getElementById('sumTortillasDinero').innerText = `C$${sumTortillasDinero}`;
+
+      document.getElementById('sumArrozCant').innerText = sumArrozCant;
+      document.getElementById('sumArrozDinero').innerText = `C$${sumArrozDinero}`;
+
+      document.getElementById('sumBebidasCant').innerText = sumBebidasCant;
+      document.getElementById('sumBebidasDinero').innerText = `C$${sumBebidasDinero}`;
+
+      document.getElementById('sumDesCant').innerText = sumDesCant;
+      document.getElementById('sumDesDinero').innerText = `C$${sumDesDinero}`;
+      document.getElementById('sumEmpDesCant').innerText = sumEmpDesCant;
+      document.getElementById('sumEmpDesDinero').innerText = `C$${sumEmpDesDinero}`;
+      document.getElementById('totalGeneralDesCant').innerText = `${sumDesCant} ítems`;
+      document.getElementById('totalGeneralDesDinero').innerText = `C$${sumDesDinero}`;
+
+      document.getElementById('cajeroTotalOrdenes').innerText = ordenes.length;
+      document.getElementById('cajeroTotalSopas').innerText = totalSopasCant;
+      document.getElementById('lblCantOrdenes').innerText = `${ordenes.length} orden${ordenes.length !== 1 ? 'es' : ''}`;
+
+      const gananciaLiquida = totalNeto - totalGastos;
+      document.getElementById('montoTotalBruto').innerText = `C$${totalBruto}`;
+      document.getElementById('montoTotalNeto').innerText = `C$${Math.round(totalNeto)}`;
+      document.getElementById('montoTotalGastos').innerText = `C$${totalGastos}`;
+      document.getElementById('montoGananciaLiquida').innerText = `C$${Math.round(gananciaLiquida)}`;
+
+      const meta = parseFloat(document.getElementById('inputMeta').value) || 5000;
+      document.getElementById('lblMetaActual').innerText = `C$${totalBruto}`;
+      const pct = Math.min(100, Math.round((totalBruto / meta) * 100));
+      document.getElementById('barMeta').style.width = `${pct}%`;
+      document.getElementById('pctMeta').innerText = `${pct}% alcanzado`;
+    }
+
+    // ===== RESPALDO MANUAL =====
+    function exportarRespaldo() {
+      const datos = leerDatosLocales();
+      const blob = new Blob([JSON.stringify(datos)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `respaldo_rancho_${fechaInput.value}.json`;
+      a.click();
+      mostrarToast('⬇️ Respaldo descargado');
+    }
+
+    function importarRespaldo(ev) {
+      const archivo = ev.target.files[0];
+      if (!archivo) return;
+      const lector = new FileReader();
+      lector.onload = () => {
+        try {
+          const datos = JSON.parse(lector.result);
+          Object.entries(datos).forEach(([k, v]) => {
+            if (k.startsWith('sopas_db_')) _setItemOriginal.call(localStorage, k, v);
+          });
+          location.reload();
+        } catch (e) {
+          mostrarToast('❌ Archivo de respaldo inválido');
+        }
+      };
+      lector.readAsText(archivo);
+    }
+
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+    // ===== SINCRONIZACIÓN CON GOOGLE SHEETS =====
+    // La URL de Google (termina en /exec) NO va en el código: se pega en Admin y queda guardada en este navegador
+    let URL_SHEETS = '';
+    try { URL_SHEETS = localStorage.getItem('rancho_url_sheets') || ''; } catch (e) {}
+
+    function guardarUrlSheets() {
+      const v = (document.getElementById('inputUrlSheets').value || '').trim();
+      if (v === '') {
+        try { localStorage.removeItem('rancho_url_sheets'); } catch (e) {}
+        mostrarToast('☁️ Sincronización desactivada');
+        setTimeout(() => location.reload(), 600);
+        return;
+      }
+      if (v.indexOf('script.googleusercontent.com') !== -1) {
+        mostrarToast('❌ Esa no sirve. Usa la que empieza con script.google.com y termina en /exec');
+        return;
+      }
+      if (!v.startsWith('https://script.google.com/macros/s/') || !v.endsWith('/exec')) {
+        mostrarToast('❌ La URL debe empezar con https://script.google.com/macros/s/ y terminar en /exec');
+        return;
+      }
+      try { localStorage.setItem('rancho_url_sheets', v); } catch (e) {}
+      mostrarToast('☁️ URL guardada. Recargando...');
+      setTimeout(() => location.reload(), 800);
+    }
+    let nubeLista = false;
+    let syncTimer = null;
+
+    function setEstadoNube(txt) {
+      const el = document.getElementById('estadoNube');
+      if (el) el.innerText = txt;
+    }
+
+    function leerDatosLocales() {
+      const d = {};
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('sopas_db_'))
+        .forEach(k => d[k] = localStorage.getItem(k));
+      return d;
+    }
+
+    function programarSync() {
+      if (!URL_SHEETS.startsWith('http') || !nubeLista) return;
+      clearTimeout(syncTimer);
+      setEstadoNube('☁️ Guardando...');
+      syncTimer = setTimeout(subirANube, 1500);
+    }
+
+    async function subirANube() {
+      try {
+        await fetch(URL_SHEETS, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(leerDatosLocales())
+        });
+        setEstadoNube('☁️ Enviado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      } catch (e) {
+        setEstadoNube('⚠️ Sin conexión');
+      }
+    }
+
+    // Cada vez que el sistema guarda algo, se copia a Google Sheets
+    const _setItemOriginal = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      _setItemOriginal.call(this, k, v);
+      if (this === localStorage && String(k).startsWith('sopas_db_')) programarSync();
+    };
+
+    async function iniciarNube() {
+      if (!URL_SHEETS.startsWith('http')) {
+        setEstadoNube('☁️ No configurado');
+        return;
+      }
+      const hayLocal = Object.keys(localStorage).some(k => k.startsWith('sopas_db_'));
+      try {
+        const r = await fetch(URL_SHEETS);
+        const nube = await r.json();
+        if (!hayLocal && Object.keys(nube).length > 0) {
+          // Versión nueva vacía: restaura desde Google Sheets
+          Object.entries(nube).forEach(([k, v]) => {
+            if (k.startsWith('sopas_db_')) _setItemOriginal.call(localStorage, k, v);
+          });
+          mostrarToast('☁️ Datos restaurados desde Google Sheets');
+          setTimeout(() => location.reload(), 800);
+          return;
+        }
+        nubeLista = true;
+        if (hayLocal) subirANube();
+        else setEstadoNube('☁️ Conectado');
+      } catch (e) {
+        setEstadoNube('⚠️ Sin conexión');
+        // Sin lectura de la nube y sin datos locales, no se sube nada para no pisar los datos de Google
+        nubeLista = hayLocal;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      aplicarModoUI();
+      const inUrl = document.getElementById('inputUrlSheets');
+      if (inUrl) inUrl.value = URL_SHEETS;
+      iniciarNube();
+    });
+  </script>
+</body>
+</html>
